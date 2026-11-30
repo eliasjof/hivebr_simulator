@@ -4,7 +4,7 @@
 // i18n key, so the pt-BR/en parity test keeps both languages in sync.
 // Activities reference examples from web/src/examples/catalog.js by id.
 
-export const LEVEL_IDS = [1, 2, 3, 4, 5]
+export const LEVEL_IDS = [1, 2, 3, 4, 5, 6]
 
 export const LEVELS = [
   { id: 1, labelKey: 'learn.level.1', summaryKey: 'learn.level.1_summary' },
@@ -12,6 +12,7 @@ export const LEVELS = [
   { id: 3, labelKey: 'learn.level.3', summaryKey: 'learn.level.3_summary' },
   { id: 4, labelKey: 'learn.level.4', summaryKey: 'learn.level.4_summary' },
   { id: 5, labelKey: 'learn.level.5', summaryKey: 'learn.level.5_summary' },
+  { id: 6, labelKey: 'learn.level.6', summaryKey: 'learn.level.6_summary' },
 ]
 
 export const TRACKS = [
@@ -32,7 +33,7 @@ export const TRACKS = [
     titleKey: 'learn.track.navegacao', summaryKey: 'learn.track.navegacao_summary',
   },
   {
-    id: 'linha', level: 2,
+    id: 'linha', level: 6,
     titleKey: 'learn.track.linha', summaryKey: 'learn.track.linha_summary',
   },
   {
@@ -63,7 +64,7 @@ export const TRACKS = [
 //   3. Reach a target
 //   4. Reach a target with orientation
 //   5. Artificial potential field with LiDAR
-//   6. Line follower (bang-bang and proportional), in parallel
+//   6. Line follower (bang-bang, proportional, adaptive and PID), in its own level
 //   7. Path planning (BFS, A*, RRT, RRT*, parametric curves)
 export const ACTIVITIES = [
   // ---------------------------------------------------------------- level 1
@@ -310,7 +311,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-bangbang',
-    level: 2,
+    level: 6,
     track: 'linha',
     exampleId: 'linha_bangbang',
     xp: 60,
@@ -331,7 +332,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-proporcional',
-    level: 2,
+    level: 6,
     track: 'linha',
     exampleId: 'linha_proporcional',
     xp: 70,
@@ -352,7 +353,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'volta-completa',
-    level: 2,
+    level: 6,
     track: 'linha',
     exampleId: 'seguidor_de_linha',
     xp: 100,
@@ -434,7 +435,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'faixa-adaptativa',
-    level: 2,
+    level: 6,
     track: 'linha',
     exampleId: 'faixa_adaptativa',
     xp: 80,
@@ -456,7 +457,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-pid',
-    level: 2,
+    level: 6,
     track: 'linha',
     exampleId: 'linha_pid',
     xp: 70,
@@ -1044,6 +1045,23 @@ export const ACTIVITIES = [
     ],
     starGoals: [],
   },
+  {
+    id: 'projeto-final-6',
+    level: 6,
+    track: 'projeto',
+    exampleId: null,
+    final: true,
+    xp: 220,
+    badge: 'projeto6',
+    badgeKey: 'learn.badge.projeto6',
+    titleKey: 'learn.act.projeto_final_6.title',
+    briefKey: 'learn.act.projeto_final_6.brief',
+    hints: ['learn.act.projeto_final_6.hint1', 'learn.act.projeto_final_6.hint2'],
+    goals: [
+      { kind: 'report_rubric', level: 6, minWords: 400, sections: 5 },
+    ],
+    starGoals: [],
+  },
 ]
 
 /** Final project activities, in level order. */
@@ -1083,6 +1101,11 @@ export const ACHIEVEMENTS = [
     id: 'manipulacao',
     labelKey: 'learn.achievement.manipulacao',
     requires: ['scara-dh', 'scara-urdf', 'scara-matrizes', 'scara-esteira'],
+  },
+  {
+    id: 'seguidor',
+    labelKey: 'learn.achievement.seguidor',
+    requires: ['linha-bangbang', 'linha-proporcional', 'volta-completa', 'faixa-adaptativa', 'projeto-final-6'],
   },
   {
     id: 'mestre',

@@ -9,7 +9,7 @@ import { ACHIEVEMENTS } from './curriculum.js'
 
 export const LS_KEY = 'hivebr.web.learning.v1'
 
-export const XP_THRESHOLDS = [0, 300, 800, 1500, 2200]
+export const XP_THRESHOLDS = [0, 300, 800, 1500, 2200, 3000]
 
 function empty() {
   return {

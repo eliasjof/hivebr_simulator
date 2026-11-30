@@ -147,6 +147,23 @@ function solved(name) {
       name,
     )
   }
+  if (name === 'linha_bangbang.py') {
+    return replaceAll(
+      source,
+      `    # TODO: substitua por if/elif/else usando LIMIAR e OMEGA.
+    # Quando a linha se perde, line_error mantem o ultimo sinal: use-o para recuperar.
+    omega = 0.0
+    v = BASE`,
+      `    if erro > LIMIAR:
+        omega = OMEGA
+    elif erro < -LIMIAR:
+        omega = -OMEGA
+    else:
+        omega = 0.0
+    v = BASE`,
+      name,
+    )
+  }
   if (name === 'scara_esteira.py') {
     let out = replaceAll(
       source,
@@ -254,6 +271,7 @@ const CASES = [
   { id: 'grid-astar', level: 4, template: 'grid_astar.py', badge: 'astar', xp: 110 },
   { id: 'scara-dh', level: 5, template: 'scara_dh.py', badge: 'dh', xp: 100 },
   { id: 'scara-esteira', level: 5, template: 'scara_esteira.py', badge: 'scara', xp: 130, urdf: true },
+  { id: 'linha-bangbang', level: 6, template: 'linha_bangbang.py', badge: 'bangbang', xp: 60 },
 ]
 await boot()
 await page.locator('select.speed').selectOption('4')
@@ -361,7 +379,7 @@ await test('student profile is local, readable and kept when progress is reset',
 await test('final report fails the rubric, then passes after the student writes it', async () => {
   await openLearning()
   const finals = learningModal.locator('.final')
-  check(await finals.count() === 5, `expected one final project per level: ${await finals.count()}/5`)
+  check(await finals.count() === 6, `expected one final project per level: ${await finals.count()}/6`)
   const final = learningModal.locator('.final[data-activity-id="relatorio-final"]')
   check(await final.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'submit must be disabled before the report is written')
 
@@ -579,7 +597,7 @@ await test('teacher mode sets a keyword, imports a bundle and exports the class 
   check((await rows.count()) === 1, 'the student bundle was not imported into the roster')
   const rowText = (await rows.first().innerText()).replace(/\s+/g, ' ')
   check(rowText.includes('Ana Silva') && rowText.includes('Turma A'), `roster row is wrong: ${rowText}`)
-  check(rowText.includes('Incompleto') && rowText.includes('1/5'), `roster row should show the partial report count: ${rowText}`)
+  check(rowText.includes('Incompleto') && rowText.includes('1/6'), `roster row should show the partial report count: ${rowText}`)
   // The import must not touch the local student progress.
   check((await progress()).xp === beforeXp, 'teacher import changed the local progress')
 
@@ -593,7 +611,7 @@ await test('teacher mode sets a keyword, imports a bundle and exports the class 
   check(csv.startsWith('\ufeff'), 'the class sheet must start with a UTF-8 BOM')
   check(csv.includes('Identificador;Aluno;Turma;XP'), `CSV header is not localized: ${csv.slice(0, 120)}`)
   check(csv.includes('Ana Silva') && csv.includes('HB-'), 'CSV lost the student row')
-  check(csv.includes(';1/5;'), 'CSV should count the completed level reports')
+  check(csv.includes(';1/6;'), 'CSV should count the completed level reports')
   await page.screenshot({ path: path.join(SHOTS, 'teacher.png') })
 })
 
@@ -651,6 +669,36 @@ await test('each level submits its own report without overwriting the previous o
   check(after.badges?.includes('projeto1'), 'level 1 project badge was not awarded')
   check(after.xp === before.xp + 120, `level 1 project XP missing: ${before.xp} -> ${after.xp}`)
   check(after.activities?.['relatorio-final']?.done === true, 'the level 4 report was overwritten')
+})
+
+await test('level 6 line-follower project is submitted through the report', async () => {
+  await openLearning()
+  const final6 = learningModal.locator('.final[data-activity-id="projeto-final-6"]')
+  check(await final6.count() === 1, 'level 6 final project section is missing')
+  check(await final6.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'level 6 submit must start disabled')
+
+  await final6.getByRole('button', { name: /Gerar relatório/ }).click()
+  await learningModal.waitFor({ state: 'detached' })
+  const editor = page.locator('textarea.md-editor')
+  await editor.waitFor()
+  const skeleton = await editor.inputValue()
+  check(skeleton.includes('Nível 6'), `level 6 report title is wrong: ${skeleton.slice(0, 80)}`)
+  const prose = 'Este projeto compara as estratégias de controle do seguidor de linha e os resultados obtidos. '.repeat(30)
+  await editor.fill(skeleton.split('TODO: escreva aqui.').join(prose))
+  await sleep(300)
+
+  await openLearning()
+  const okChecks = learningModal.locator('.final[data-activity-id="projeto-final-6"] .rubric li.ok')
+  check(await okChecks.count() === 4, `level 6 rubric not satisfied: ${await okChecks.count()}/4`)
+  const before = await progress()
+  await learningModal.locator('.final[data-activity-id="projeto-final-6"]')
+    .getByRole('button', { name: 'Submeter para avaliação' }).click()
+  await learningModal.waitFor({ state: 'detached' })
+  await sleep(300)
+  const after = await progress()
+  check(after.activities?.['projeto-final-6']?.done === true, 'level 6 final project was not completed')
+  check(after.badges?.includes('projeto6'), 'level 6 project badge was not awarded')
+  check(after.xp === before.xp + 220, `level 6 project XP missing: ${before.xp} -> ${after.xp}`)
 })
 
 // ------------------------------------------------------------------ summary

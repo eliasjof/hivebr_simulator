@@ -146,12 +146,15 @@ o robô precisa atingir o alvo, completar a volta, desviar etc.
 | Nível | Tema | Trilhas | Sequência de sala |
 |---|---|---|---|
 | 1 | Python e visualização | `python`, `fundamentos` | tipos, operações, numpy, matrizes, plot |
-| 2 | Cinemática e controle | `cinematica`, `navegacao`, `linha` | vx/vy, v/ω, chegar ao alvo; seguidor de linha em paralelo |
+| 2 | Cinemática e controle | `cinematica`, `navegacao` | vx/vy, v/ω, chegar ao alvo |
 | 3 | Percepção e desvio | `navegacao`, `percepcao` | chegar com orientação, APF com LiDAR |
-| 4 | Planejamento de caminho | `planejamento` | BFS, A*, RRT, RRT*, curvas paramétricas |
+| 4 | Planejamento de caminho | `planejamento`, `multirobo`, `projeto` | BFS, A*, RRT, RRT*, curvas paramétricas |
+| 5 | Manipuladores 3D | `manipulador`, `projeto` | tabela DH, URDF, matrizes e célula SCARA |
+| 6 | Seguidor de linha | `linha`, `projeto` | bang-bang, proporcional, adaptativo, PID e relatório final |
 
-A sequência continua **recomendada, não bloqueante**. O nível 2 tem duas
-trilhas paralelas: cinemática/navegação e seguidor de linha.
+A sequência continua **recomendada, não bloqueante**. O nível 2 cobre
+cinemática e navegação; o nível 6 reúne todos os exercícios do seguidor de
+linha, com um projeto final feito no relatório.
 
 Categorias novas no catálogo: `python` e `planejamento`. As demais atividades
 reaproveitam `locomocao`, `controle`, `percepcao` e `linha`.
@@ -362,10 +365,10 @@ proposta em ondas (ver abaixo).
 - **Validação:** `run_ok`; `reach_goal`; `no_collision`.
 - **XP/medalha:** 100 XP · 🌀 Escape · esforço L.
 
-#### Etapa 6 — Seguidor de linha (trilha paralela)
+#### Etapa 6 — Seguidor de linha (nível 6 dedicado)
 
-**A2.4 · ⚡ Seguidor bang-bang** (`linha-bangbang`)
-- Nível 2 · trilha `linha` · template novo `linha_bangbang.py`, simplificado de
+**A6.1 · ⚡ Seguidor bang-bang** (`linha-bangbang`)
+- Nível 6 · trilha `linha` · template novo `linha_bangbang.py`, simplificado de
   `seguidor_de_linha.py`.
 - **Modificação:** completar o bloco: se `erro > LIMIAR`, `omega = +OMEGA`;
   se `erro < -LIMIAR`, `omega = -OMEGA`; senão `omega = 0`; ajustar `OMEGA` e
@@ -374,8 +377,8 @@ proposta em ondas (ver abaixo).
 - **Estrelas:** `lap_time_max: 40`; `line_error_max: 0.55`.
 - **XP/medalha:** 60 XP · ⚡ Bang-bang · esforço M.
 
-**A2.5 · 📏 Seguidor proporcional** (`linha-proporcional`)
-- Nível 2 · trilha `linha` · template novo `linha_proporcional.py`.
+**A6.2 · 📏 Seguidor proporcional** (`linha-proporcional`)
+- Nível 6 · trilha `linha` · template novo `linha_proporcional.py`.
 - **Modificação:** implementar `omega = KP * erro`; ajustar `KP`; comparar com
   o bang-bang na mesma pista.
 - **Validação:** `run_ok`; `finish_lap {laps: 1}`; `line_error_max: 0.30`.
@@ -1040,8 +1043,14 @@ Status: **concluída e validada** nesta rodada.
   URDF (ombro, cotovelo e TCP), com origem, eixos x/y/z e o centro físico de
   cada junta. Na prismática, o centro fica no punho antes do curso `d3`; o eixo
   do curso aparece como linha tracejada azul até o TCP.
+- O referencial fixo `{0}` é desenhado na origem da base, com z0 no eixo da
+  primeira junta, e rotulado como `{0}` para completar a cadeia DH.
 - O canvas desenha setas x (vermelho), y (verde) e z (azul) e um marcador
   circular com rótulo `J1`/`J2`/`J3` em cada centro de junta.
+- As três caixas (vermelha, verde e azul) recebem o número `1`, `2` e `3`
+  pintado na parede lateral que está voltada para a câmera; o número é
+  reposicionado ao orbitar, então continua legível de qualquer ângulo e não se
+  confunde com o contador de peças que flutua acima da caixa.
 - A camada **Referenciais DH** aparece em “Camadas” somente na cena SCARA, vem
   habilitada por padrão e é persistida em `hivebr.web.prefs.v1`
   (`options.showFrames`). Desligá-la remove setas e rótulos sem tirar o
@@ -1051,12 +1060,36 @@ Status: **concluída e validada** nesta rodada.
   retângulos do cotovelo (penúltima junta) e suaviza o vinco, de modo que os
   braços pareçam sair de uma junta rotativa real. O raio e a altura saem dos
   cilindros do próprio URDF, então editar o modelo também altera o acabamento.
-- O HUD ganhou uma legenda com x/y/z e J1–J3 quando a camada está ativa.
-- Testes novos cobrem os quadros DH, os centros, o tambor derivado do URDF e a
-  alternância da camada; as chaves PT/EN mantêm paridade.
+- O HUD ganhou uma legenda com x/y/z, `{0}` e J1–J3 quando a camada está ativa.
+- Testes novos cobrem os quadros DH, os centros, o tambor derivado do URDF, o
+  referencial da base, a numeração das caixas e a alternância da camada; as
+  chaves PT/EN mantêm paridade.
 
-Validação: `node --test "tests/**/*.test.mjs"` 61/61 e `npx vite build`
+Validação: `node --test "tests/**/*.test.mjs"` 62/62 e `npx vite build`
 concluído.
+
+## Fase 10 — Nível dedicado ao seguidor de linha
+
+Status: **concluída e validada** nesta rodada.
+
+- O nível 6 (`learn.level.6`) reúne todas as atividades da trilha `linha`:
+  `linha-bangbang`, `linha-proporcional`, `volta-completa`, `faixa-adaptativa`
+  e `linha-pid`. O nível 2 ficou apenas com cinemática e navegação.
+- O projeto final `projeto-final-6` é feito no relatório, com rubrica de nível 6
+  (5 seções, 400 palavras e nenhum TODO). Ele usa o mesmo fluxo
+  `createLearningReport`/`submitLearningReport` dos demais níveis.
+- `XP_THRESHOLDS` passou a `[0, 300, 800, 1500, 2200, 3000]` e a conquista
+  `seguidor` exige as quatro atividades centrais e o projeto final do nível.
+- O catálogo marca os oito exemplos de `category: 'linha'` no nível 6, então o
+  filtro de níveis da galeria acompanha a trilha.
+- A pasta `professor/linha/` guarda as respostas: versões resolvidas dos cinco
+  scripts, um README de correção e o modelo
+  `relatorio_final_nivel_6.md`. A pasta fica fora de `web/templates`, do
+  catálogo e do `hivebr-py.zip`.
+- Os cinco scripts resolvidos rodam no harness Python e completam pelo menos
+  uma volta; o PID completo faz duas voltas em ~31 s por volta.
+- Testes Node de currículo, i18n, exemplos e professor passam; o build e o
+  `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios.
 
 ## Riscos e cuidados
 
@@ -1071,7 +1104,7 @@ concluído.
 
 - A galeria mostra filtros de categoria e nível e agrupa os exemplos por categoria.
 - Todo exemplo tem `category`, `level` e `order` válidos.
-- O modal “Aprender” abre, mostra os quatro níveis, atividades, XP e medalhas.
+- O modal “Aprender” abre, mostra os seis níveis, atividades, XP e medalhas.
 - Iniciar uma atividade carrega o exemplo correspondente e a marca como ativa.
 - Executar o exemplo ativo e cumprir os objetivos grava o progresso e mostra o toast.
 - Recarregar a página mantém XP, atividades concluídas e medalhas.
