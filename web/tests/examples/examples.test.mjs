@@ -58,6 +58,6 @@ test('todo exemplo tem categoria, nível e ordem válidos', () => {
 
   const allowed = new Set(['fundamentos', 'python', 'percepcao', 'linha', 'locomocao', 'controle', 'planejamento', 'multirobo', 'projeto'])
   for (const c of categories) assert.ok(allowed.has(c), `categoria inválida: ${c}`)
-  for (const l of levels) assert.ok(l >= 1 && l <= 5, `nível inválido: ${l}`)
+  for (const l of levels) assert.ok(l >= 1 && l <= 6, `nível inválido: ${l}`)
   for (const o of orders) assert.ok(o > 0, `ordem inválida: ${o}`)
 })

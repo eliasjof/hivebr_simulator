@@ -56,7 +56,7 @@ test('curriculum references only real examples and known goal kinds', () => {
 test('helpers filter activities and find entries', () => {
   assert.equal(activityById('primeiro-movimento')?.level, 1)
   assert.equal(activityById('missing'), null)
-  assert.equal(trackById('linha')?.level, 2)
+  assert.equal(trackById('linha')?.level, 6)
   assert.ok(activitiesForLevel(2).length >= 1)
 })
 
@@ -282,7 +282,7 @@ test('proseWordCount ignores headings, tables, images, HTML and comments', () =>
 
 test('each level has a final project with its own report rubric', () => {
   assert.equal(FINAL_ACTIVITIES.length, LEVELS.length)
-  assert.deepEqual(FINAL_ACTIVITIES.map((activity) => activity.level), [1, 2, 3, 4, 5])
+  assert.deepEqual(FINAL_ACTIVITIES.map((activity) => activity.level), [1, 2, 3, 4, 5, 6])
 
   const expected = [
     ['projeto-final-1', 120, 150],
@@ -290,6 +290,7 @@ test('each level has a final project with its own report rubric', () => {
     ['projeto-final-3', 160, 250],
     ['relatorio-final', 180, 300],
     ['projeto-final-5', 200, 350],
+    ['projeto-final-6', 220, 400],
   ]
   for (const [id, xp, minWords] of expected) {
     const final = finalActivityForLevel(Number(id.slice(-1)) || 4)
@@ -509,7 +510,7 @@ test('protected bundles encrypt the payload and reject a wrong password', async 
 
 test('xp thresholds match the expanded curriculum', async () => {
   const { XP_THRESHOLDS, levelForXp, xpForLevel } = await import('../../src/learning/progress.js')
-  assert.deepEqual(XP_THRESHOLDS, [0, 300, 800, 1500, 2200])
+  assert.deepEqual(XP_THRESHOLDS, [0, 300, 800, 1500, 2200, 3000])
   assert.equal(levelForXp(0), 1)
   assert.equal(levelForXp(299), 1)
   assert.equal(levelForXp(300), 2)
@@ -519,10 +520,13 @@ test('xp thresholds match the expanded curriculum', async () => {
   assert.equal(levelForXp(1500), 4)
   assert.equal(levelForXp(2199), 4)
   assert.equal(levelForXp(2200), 5)
+  assert.equal(levelForXp(2999), 5)
+  assert.equal(levelForXp(3000), 6)
   assert.equal(xpForLevel(1), 0)
   assert.equal(xpForLevel(4), 1500)
   assert.equal(xpForLevel(5), 2200)
-  assert.equal(xpForLevel(6), null)
+  assert.equal(xpForLevel(6), 3000)
+  assert.equal(xpForLevel(7), null)
 })
 
 test('report identification updates without touching the student text', () => {
@@ -580,26 +584,26 @@ test('report identification updates without touching the student text', () => {
 
 test('teacher counts one passing report per level', async () => {
   const teacher = await import('../../src/learning/teacher.js')
-  const prose = Array.from({ length: 350 }, (_, i) => `palavra${i}`).join(' ')
+  const prose = Array.from({ length: 420 }, (_, i) => `palavra${i}`).join(' ')
   const content = buildLearningReport({ labels: LABELS, rows: ROWS }).replaceAll(LABELS.todo, prose)
   const report = (level) => ({ learning: true, ...(level ? { level } : {}), content })
 
   let summary = teacher.summarizeReport([report(1), report(2)])
   assert.equal(summary.reportHas, true)
   assert.equal(summary.reportDone, 2)
-  assert.equal(summary.reportTotal, 5)
+  assert.equal(summary.reportTotal, 6)
   assert.equal(summary.reportOk, false)
   assert.ok(summary.reportWords >= 700)
 
   // The legacy report without a level counts as level 4.
-  summary = teacher.summarizeReport([report(1), report(2), report(3), report(null), report(5)])
-  assert.equal(summary.reportDone, 5)
+  summary = teacher.summarizeReport([report(1), report(2), report(3), report(null), report(5), report(6)])
+  assert.equal(summary.reportDone, 6)
   assert.equal(summary.reportOk, true)
 
   // Two reports of the same level count once.
   summary = teacher.summarizeReport([report(1), report(1)])
   assert.equal(summary.reportDone, 1)
-  assert.equal(teacher.summarizeReport([]).reportTotal, 5)
+  assert.equal(teacher.summarizeReport([]).reportTotal, 6)
 })
 
 test('teacher roster summarizes bundles, deduplicates and exports a sheet', async () => {
@@ -674,7 +678,7 @@ test('teacher roster summarizes bundles, deduplicates and exports a sheet', asyn
   const requiredTotal = ACTIVITIES.filter((activity) => !activity.optional && !activity.final).length
   assert.deepEqual(
     cells.slice(0, 11),
-    ['HB-AAAA-BBBB', 'Ana Souza', 'Turma A', '900', '3', `3/${ACTIVITIES.length}`, `2/${requiredTotal}`, '6', '2', '1', '0/5'],
+    ['HB-AAAA-BBBB', 'Ana Souza', 'Turma A', '900', '3', `3/${ACTIVITIES.length}`, `2/${requiredTotal}`, '6', '2', '1', '0/6'],
   )
   assert.equal(cells[11], '0')
   assert.equal(cells[12], '1970-01-01')

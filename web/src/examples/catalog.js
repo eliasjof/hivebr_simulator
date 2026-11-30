@@ -23,8 +23,8 @@ export const DEMO_EXAMPLE_ID = 'demonstracao'
 /** Ordem de exibição das categorias na galeria. */
 export const CATEGORY_IDS = ['fundamentos', 'python', 'percepcao', 'linha', 'locomocao', 'controle', 'planejamento', 'multirobo', 'projeto']
 
-/** Níveis pedagógicos: 1 = técnico, 5 = manipuladores e cinemática 3D. */
-export const LEVEL_IDS = [1, 2, 3, 4, 5]
+/** Níveis pedagógicos: 1 = técnico, 5 = manipuladores e cinemática 3D, 6 = seguidor de linha. */
+export const LEVEL_IDS = [1, 2, 3, 4, 5, 6]
 
 // Todos os exemplos agora vêm de web/templates/ (PT) e web/templates/en/ (EN).
 // Campos: id, file, group, category, level, order, readonly, pt/en com
@@ -65,7 +65,7 @@ const ENTRIES = [
     en: { filename: 'centralized_formation.py', title: 'Centralized formation', description: 'A SwarmController drives the four B-bots and keeps them in a circle around the centroid or in a line. It returns {id: (v, omega)}.', tags: ['centralized', 'SwarmController', 'formation'], robots: '4 differential B-bots' },
   },
   {
-    id: 'seguidor_de_linha', file: 'seguidor_de_linha.py', group: 'tutorial', category: 'linha', level: 2, order: 10,
+    id: 'seguidor_de_linha', file: 'seguidor_de_linha.py', group: 'tutorial', category: 'linha', level: 6, order: 10,
     pt: { title: 'Seguidor de linha com PID', description: 'Gera uma pista fechada aleatória e segue a linha com cinco sensores TCRT5000 e um controlador PID. Mostra os tempos das voltas.', tags: ['linha', 'PID', 'sensores TCRT5000'], robots: '1 seguidor de linha', notes: 'Grava config/line_track.png na pasta de trabalho a cada execução.' },
     en: { filename: 'line_follower_pid.py', title: 'PID line follower', description: 'Generates a random closed track and follows the line with five TCRT5000 sensors and a PID controller. Shows the lap times.', tags: ['line', 'PID', 'TCRT5000 sensors'], robots: '1 line follower', notes: 'Writes config/line_track.png to the working folder on every run.' },
   },
@@ -90,12 +90,12 @@ const ENTRIES = [
     en: { filename: 'decentralized_swarm_advanced.py', title: 'Decentralized swarm', description: 'Four HiveBrAgent agents with different gains, their own routes and neighbour separation. Uses comm_radius, LiDAR on and collisions resolved by pushing robots apart.', tags: ['swarm', 'HiveBrAgent', 'LiDAR'], robots: '4 differential B-bots' },
   },
   {
-    id: 'line_follower', file: 'line_follower.py', group: 'advanced', category: 'linha', level: 3, order: 20,
+    id: 'line_follower', file: 'line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 20,
     pt: { title: 'Seguidor de linha', description: 'Seguidor de linha com sensores TCRT5000 e PID. Gera a pista aleatória em config/line_track.png e mostra os tempos das voltas.', tags: ['linha', 'PID', 'sensores TCRT5000'], robots: '1 seguidor de linha', notes: 'Aceita argumentos de linha de comando; no navegador valem os padrões.' },
     en: { filename: 'line_follower.py', title: 'Line follower', description: 'Line follower with TCRT5000 sensors and PID. Generates the random track in config/line_track.png and shows the lap times.', tags: ['line', 'PID', 'TCRT5000 sensors'], robots: '1 line follower', notes: 'Accepts command-line arguments; in the browser the defaults apply.' },
   },
   {
-    id: 'multi_line_follower', file: 'multi_line_follower.py', group: 'advanced', category: 'linha', level: 3, order: 30,
+    id: 'multi_line_follower', file: 'multi_line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 30,
     pt: { title: 'Vários seguidores de linha', description: 'Vários seguidores de linha na mesma pista, partindo do mesmo ponto, cada um com um conjunto de ganhos PID. Compara os tempos por volta.', tags: ['linha', 'PID', 'comparação de ganhos'], robots: '4 seguidores de linha' },
     en: { filename: 'multi_line_follower.py', title: 'Multiple line followers', description: 'Several line followers on the same track, starting from the same point, each with its own set of PID gains. Compares lap times.', tags: ['line', 'PID', 'gain comparison'], robots: '4 line followers' },
   },
@@ -110,7 +110,7 @@ const ENTRIES = [
     en: { filename: 'hexagonal_holonomic.py', title: 'Hexagonal holonomic robot', description: 'Robot with three omnidirectional wheels at 120°. Servo control with inverse kinematics and control allocation to respect the wheel speed limit.', tags: ['hexagonal', 'holonomic', 'inverse kinematics'], robots: '1 hexagonal holonomic robot' },
   },
   {
-    id: 'run_hexagonal_holonomic_line_follower', file: 'run_hexagonal_holonomic_line_follower.py', group: 'advanced', category: 'linha', level: 4, order: 40,
+    id: 'run_hexagonal_holonomic_line_follower', file: 'run_hexagonal_holonomic_line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 40,
     pt: { title: 'Seguidor de linha hexagonal', description: 'Robô hexagonal com sensores TCRT5000 e PID sobre o erro da linha. O comando (v, omega) vira velocidades das rodas pela cinemática inversa.', tags: ['hexagonal', 'linha', 'PID'], robots: '1 robô hexagonal seguidor de linha', notes: 'O painel de texto (draw_callback) não aparece no navegador: a fonte do pygame é simulada e o texto não é desenhado.' },
     en: { filename: 'hexagonal_line_follower.py', title: 'Hexagonal line follower', description: 'Hexagonal robot with TCRT5000 sensors and PID on the line error. The (v, omega) command becomes wheel speeds through inverse kinematics.', tags: ['hexagonal', 'line', 'PID'], robots: '1 hexagonal line-follower robot', notes: 'The text panel (draw_callback) does not appear in the browser: the pygame font is simulated and text is not drawn.' },
   },
@@ -165,12 +165,12 @@ const ENTRIES = [
     en: { filename: 'apf_lidar.py', title: 'Potential field with LiDAR', description: 'Activity: complete the LiDAR ray repulsion and cross the corridor to (17, 6) without colliding.', tags: ['APF', 'LiDAR', 'potential field', 'activity'], robots: '1 differential B-bot with LiDAR' },
   },
   {
-    id: 'linha_bangbang', file: 'linha_bangbang.py', group: 'tutorial', category: 'linha', level: 2, order: 40,
+    id: 'linha_bangbang', file: 'linha_bangbang.py', group: 'tutorial', category: 'linha', level: 6, order: 40,
     pt: { title: 'Seguidor de linha bang-bang', description: 'Atividade: complete o controle liga-desliga (if/elif/else com LIMIAR) e faça o robô completar uma volta.', tags: ['linha', 'bang-bang', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_bangbang.py', title: 'Bang-bang line follower', description: 'Activity: complete the on-off control (if/elif/else with LIMIAR) and make the robot finish one lap.', tags: ['line', 'bang-bang', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_proporcional', file: 'linha_proporcional.py', group: 'tutorial', category: 'linha', level: 2, order: 50,
+    id: 'linha_proporcional', file: 'linha_proporcional.py', group: 'tutorial', category: 'linha', level: 6, order: 50,
     pt: { title: 'Seguidor de linha proporcional', description: 'Atividade: implemente omega = KP·erro e complete uma volta com erro pequeno.', tags: ['linha', 'proporcional', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_proportional.py', title: 'Proportional line follower', description: 'Activity: implement omega = KP*error and finish a lap with a small error.', tags: ['line', 'proportional', 'activity'], robots: '1 line follower' },
   },
@@ -240,12 +240,12 @@ const ENTRIES = [
     en: { filename: 'dock_parking.py', title: 'Dock parking', description: 'Activity: approach the dock and rotate in place to the final heading, like a loading truck.', tags: ['parking', 'pose', 'control', 'activity'], robots: '1 differential B-bot' },
   },
   {
-    id: 'faixa_adaptativa', file: 'faixa_adaptativa.py', group: 'tutorial', category: 'linha', level: 2, order: 60,
+    id: 'faixa_adaptativa', file: 'faixa_adaptativa.py', group: 'tutorial', category: 'linha', level: 6, order: 60,
     pt: { title: 'Seguidor de linha adaptativo', description: 'Atividade: reduza a velocidade quando o erro de linha crescer e mantenha a correção proporcional.', tags: ['linha', 'velocidade', 'adaptativo', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'adaptive_line.py', title: 'Adaptive line follower', description: 'Activity: slow down when the line error grows and keep the proportional correction.', tags: ['line', 'speed', 'adaptive', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_pid', file: 'linha_pid.py', group: 'advanced', category: 'linha', level: 3, order: 50,
+    id: 'linha_pid', file: 'linha_pid.py', group: 'advanced', category: 'linha', level: 6, order: 50,
     pt: { title: 'Seguidor de linha com classe PID', description: 'Atividade: implemente update() de um PID e use-o para completar uma volta na pista.', tags: ['linha', 'PID', 'classe', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_pid.py', title: 'Line follower with a PID class', description: 'Activity: implement update() for a PID and use it to complete a lap on the track.', tags: ['line', 'PID', 'class', 'activity'], robots: '1 line follower' },
   },
