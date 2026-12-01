@@ -19,6 +19,10 @@ const interacting = ref(false)
 const style = computed(() => {
   const s = w.value
   if (s.maximized) {
+    // No celular a janela ocupa a tela inteira, respeitando o notch.
+    if (store.phone) {
+      return { left: 'var(--sal)', right: 'var(--sar)', top: 'var(--sat)', bottom: 'var(--sab)', zIndex: s.z }
+    }
     // área útil real: abaixo de menus + ferramentas e acima da barra de status (+8 px de respiro)
     return {
       left: 'var(--sp-4)', right: 'var(--sp-4)',
@@ -112,7 +116,7 @@ const dirs = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
 <template>
   <section v-if="w.open" v-show="!w.minimized" class="fw panel float"
-    :class="{ maximized: w.maximized, interacting }" :style="style"
+    :class="{ maximized: w.maximized, interacting, phone: store.phone }" :style="style"
     role="dialog" :aria-label="title" @pointerdown.capture="focusWindow(id)">
     <header class="fw-title" tabindex="0" :aria-label="t('win.title_hint', { title })" @pointerdown="startDrag" @pointermove="moveDrag" @pointerup="endDrag"
       @pointercancel="endDrag" @keydown="onTitleKey" @dblclick="(e) => { if (!e.target.closest('button, input, select')) toggleMax() }">

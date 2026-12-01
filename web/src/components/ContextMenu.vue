@@ -58,4 +58,8 @@ watch(c, async (m) => {
 .ctx { position: fixed; z-index: var(--z-ctx); min-width: 240px; padding: var(--sp-2); display: flex; flex-direction: column; box-shadow: var(--shadow); }
 .coord { font-size: var(--fs-xs); padding: var(--sp-2) var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--border); margin-bottom: var(--sp-2); }
 .it { justify-content: flex-start; text-align: left; min-height: var(--h-md); border-radius: var(--radius-sm); }
+@media (pointer: coarse) {
+  .ctx { min-width: 260px; }
+  .it { min-height: 44px; }
+}
 </style>

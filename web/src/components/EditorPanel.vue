@@ -1,9 +1,9 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, computed, markRaw } from 'vue'
 import { EditorView, basicSetup } from 'codemirror'
-import { EditorState, Compartment, StateField, StateEffect } from '@codemirror/state'
+import { EditorState, Compartment, StateField, StateEffect, Prec } from '@codemirror/state'
 import { Decoration, keymap } from '@codemirror/view'
-import { undo, redo, indentMore, indentLess } from '@codemirror/commands'
+import { undo, redo, indentMore, indentLess, deleteCharBackward } from '@codemirror/commands'
 import { indentUnit } from '@codemirror/language'
 import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
@@ -30,6 +30,7 @@ const themeComp = new Compartment()
 const roComp = new Compartment()
 const phrasesComp = new Compartment()
 const langComp = new Compartment()
+const fontComp = new Compartment()
 
 // Python tabs get syntax highlighting; helper files (JSON, CSV, TXT…) are
 // edited as plain text without trying to parse them as Python.
@@ -67,6 +68,10 @@ const baseTheme = EditorView.theme({
 const darkExt = [oneDark, EditorView.theme({ '&': { backgroundColor: 'var(--surface)' }, '.cm-gutters': { backgroundColor: 'var(--surface-2)' } })]
 const themeExt = () => (store.theme === 'dark' ? darkExt : [])
 const roExt = () => [EditorState.readOnly.of(store.readonly), EditorView.editable.of(!store.readonly)]
+// No toque o texto fica em 16px, o mínimo confortável no celular (e evita o zoom automático do iOS).
+const fontExt = () => (store.coarse || store.phone
+  ? Prec.highest(EditorView.theme({ '&': { fontSize: '16px' }, '.cm-content': { padding: '4px 0' } }))
+  : [])
 
 // Python segue a PEP 8: 4 espaços por nível de indentação.
 const INDENT = '    '
@@ -100,7 +105,7 @@ onMounted(() => {
       extensions: [
         basicSetup, langComp.of(langExt()), indentUnit.of(INDENT),
         keymap.of([{ key: 'Tab', run: tabIndent }, { key: 'Shift-Tab', run: indentLess }]),
-        EditorView.lineWrapping, baseTheme, errorField, themeComp.of(themeExt()), roComp.of(roExt()), phrasesComp.of(phrasesExt()),
+        EditorView.lineWrapping, baseTheme, errorField, themeComp.of(themeExt()), fontComp.of(fontExt()), roComp.of(roExt()), phrasesComp.of(phrasesExt()),
         EditorView.contentAttributes.of({ 'aria-label': t('editor.aria'), spellcheck: 'false' }),
         EditorView.updateListener.of((u) => { if (u.docChanged) setCode(u.state.doc.toString()) }),
       ],
@@ -120,6 +125,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => store.theme, () => view?.dispatch({ effects: themeComp.reconfigure(themeExt()) }))
+watch(() => [store.coarse, store.phone], () => view?.dispatch({ effects: fontComp.reconfigure(fontExt()) }))
 watch(locale, () => view?.dispatch({ effects: phrasesComp.reconfigure(phrasesExt()) }))
 watch(() => store.codeRev, () => {
   if (!view) return
@@ -156,6 +162,72 @@ function onRunClick() {
   if (!running.value) runCode()
   else toggleSim()
 }
+
+// ---- teclas de apoio para o celular -------------------------------------
+// O teclado virtual esconde Tab e vários símbolos usados em Python; a faixa
+// acima do rodapé insere esses caracteres no cursor sem tirar o foco do editor.
+function insertAtCursor(text) {
+  if (!view || view.state.readOnly) return
+  const { from, to } = view.state.selection.main
+  view.dispatch({
+    changes: { from, to, insert: text },
+    selection: { anchor: from + text.length },
+    userEvent: 'input',
+  })
+  view.focus()
+}
+function keyTab() {
+  if (!view) return
+  tabIndent(view)
+  view.focus()
+}
+function keyUndo() {
+  if (!view) return
+  undo(view)
+  view.focus()
+}
+function keyBackspace() {
+  if (!view) return
+  deleteCharBackward(view)
+  view.focus()
+}
+function moveCursor(dx, dy) {
+  if (!view) return
+  const { state } = view
+  const pos = state.selection.main.head
+  let next = pos
+  if (dy) {
+    const line = state.doc.lineAt(pos)
+    const targetNo = Math.min(state.doc.lines, Math.max(1, line.number + dy))
+    const target = state.doc.line(targetNo)
+    next = target.from + Math.min(pos - line.from, target.length)
+  } else {
+    next = Math.min(state.doc.length, Math.max(0, pos + dx))
+  }
+  view.dispatch({ selection: { anchor: next }, effects: EditorView.scrollIntoView(next, { y: 'nearest' }) })
+  view.focus()
+}
+const pyKeys = [
+  { l: '⇥', title: 'Tab', run: keyTab, wide: true },
+  { l: '⌫', title: 'Backspace', run: keyBackspace, wide: true },
+  { l: '(', title: '(', run: () => insertAtCursor('(') },
+  { l: ')', title: ')', run: () => insertAtCursor(')') },
+  { l: ':', title: ':', run: () => insertAtCursor(':') },
+  { l: '=', title: '=', run: () => insertAtCursor('=') },
+  { l: '_', title: '_', run: () => insertAtCursor('_') },
+  { l: '"', title: '"', run: () => insertAtCursor('"') },
+  { l: "'", title: "'", run: () => insertAtCursor("'") },
+  { l: '[', title: '[', run: () => insertAtCursor('[') },
+  { l: ']', title: ']', run: () => insertAtCursor(']') },
+  { l: '#', title: '#', run: () => insertAtCursor('#') },
+  { l: '.', title: '.', run: () => insertAtCursor('.') },
+  { l: ',', title: ',', run: () => insertAtCursor(',') },
+  { l: '←', title: '◀', run: () => moveCursor(-1, 0) },
+  { l: '→', title: '▶', run: () => moveCursor(1, 0) },
+  { l: '↑', title: '▲', run: () => moveCursor(0, -1) },
+  { l: '↓', title: '▼', run: () => moveCursor(0, 1) },
+  { l: '↶', title: 'Undo', run: keyUndo, wide: true },
+]
 </script>
 
 <template>
@@ -214,6 +286,9 @@ function onRunClick() {
       </div>
     </div>
     <div v-show="activeTab" ref="host" class="cm-host" />
+    <div v-if="activeTab && (store.phone || store.coarse)" class="keybar" role="toolbar" :aria-label="t('editor.keys')">
+      <button v-for="k in pyKeys" :key="k.l" type="button" :class="{ 'kb-wide': k.wide }" :aria-label="k.title" @click="k.run()">{{ k.l }}</button>
+    </div>
     <footer v-if="activeTab" class="efoot">
       <button class="btn sm" :class="'run-' + runMode" :disabled="runDisabled" :data-tip="runTip" @click="onRunClick">
         <Icon :name="{ run: 'play', pause: 'pause' }[runMode]" :size="12" />{{ runLabel }}</button>
@@ -279,6 +354,20 @@ function onRunClick() {
 .ed-empty-row:hover .btn.ghost, .ed-empty-row .btn.ghost:focus-visible { opacity: 1; }
 .ed-empty-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-host :deep(.cm-editor) { height: 100%; }
+.keybar {
+  display: flex; gap: 4px; flex: none; overflow-x: auto; overflow-y: hidden;
+  padding: 5px 6px; background: var(--surface-2); border-top: 1px solid var(--border);
+  scrollbar-width: none;
+}
+.keybar::-webkit-scrollbar { display: none; }
+.keybar button {
+  flex: none; min-width: 40px; height: 40px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text);
+  font-family: var(--font-mono); font-size: 16px; line-height: 1;
+}
+.keybar button:active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.keybar .kb-wide { min-width: 52px; font-family: var(--font-ui); font-size: 12px; }
 .efoot { display: flex; align-items: center; gap: var(--sp-5); flex: none; padding: var(--sp-3) 10px; border-top: 1px solid var(--border); font-size: var(--fs-sm); flex-wrap: wrap; }
 .state { margin-left: auto; color: var(--text-muted); font-size: var(--fs-label); }
 .state.pending { color: var(--warn); }

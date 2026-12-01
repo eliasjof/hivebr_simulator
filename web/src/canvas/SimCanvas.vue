@@ -42,6 +42,14 @@ let cursorRaf = 0;
 let cursorPending = null;
 const DRAG_PX = 6;
 
+// gestos de toque
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_PX = 8;
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_PX = 32;
+let longPress = null; // { id, sx, sy, fired, timer }
+let lastTap = null; // { t, x, y }
+
 // ---- helpers -----------------------------------------------------------
 
 function localXY(e) {
@@ -176,6 +184,7 @@ function onPointerDown(e) {
 
   if (pointers.size === 2) {
     // switch to pinch: cancel any one-pointer gesture
+    clearLongPress();
     if (gesture && gesture.kind === 'draw') cancelStrokeInProgress();
     gesture = null;
     preview.arrow = null;
@@ -188,6 +197,9 @@ function onPointerDown(e) {
   }
   if (pointers.size > 2) return;
   if (e.button === 2) return; // handled in contextmenu
+
+  // Toque longo abre o menu de contexto (adicionar waypoint/obstáculo etc.).
+  if (e.pointerType === 'touch' && props.interactive && props.tool !== 'draw') armLongPress(e, px, py);
 
   if (isScara()) {
     const pan = e.button === 1 || e.shiftKey || spaceDown;
@@ -239,10 +251,36 @@ function cancelStrokeInProgress() {
   refreshStrokePreview();
 }
 
+function clearLongPress() {
+  if (longPress?.timer) clearTimeout(longPress.timer);
+  longPress = null;
+}
+
+function armLongPress(e, px, py) {
+  clearLongPress();
+  const id = e.pointerId;
+  longPress = { id, sx: px, sy: py, fired: false, timer: 0 };
+  longPress.timer = setTimeout(() => {
+    if (!longPress || longPress.id !== id || longPress.fired || !renderer) return;
+    longPress.fired = true;
+    // Marca o gesto atual para que soltar o dedo não selecione/adcione nada.
+    if (gesture && gesture.id === id) gesture.suppress = true;
+    const [wx, wy] = toWorld(px, py);
+    const hit = props.interactive ? renderer.hitTest(wx, wy) : null;
+    const rect = canvas.value.getBoundingClientRect();
+    try { navigator.vibrate?.(12); } catch { /* sem vibração */ }
+    emit('context', { x: wx, y: wy, screenX: rect.left + px, screenY: rect.top + py, hit });
+  }, LONG_PRESS_MS);
+}
+
 function onPointerMove(e) {
   if (!renderer) return;
   const [px, py] = localXY(e);
   const rec = pointers.get(e.pointerId);
+
+  if (longPress && longPress.id === e.pointerId && !longPress.fired && Math.hypot(px - longPress.sx, py - longPress.sy) > LONG_PRESS_PX) {
+    clearLongPress();
+  }
 
   if ((e.pointerType !== 'touch' || !rec) && !isScara()) {
     cursorPending = toWorld(px, py);
@@ -343,6 +381,8 @@ function endPointer(e, cancelled) {
   pointers.delete(e.pointerId);
   if (canvas.value.hasPointerCapture?.(e.pointerId)) canvas.value.releasePointerCapture(e.pointerId);
 
+  if (longPress && longPress.id === e.pointerId) clearLongPress();
+
   if (pinch) {
     if (pointers.size < 2) pinch = null;
     return;
@@ -351,8 +391,26 @@ function endPointer(e, cancelled) {
   if (!g || g.id !== e.pointerId) return;
   gesture = null;
   const wasDrag = Math.hypot(px - g.sx, py - g.sy) > DRAG_PX;
+  // O toque longo já abriu o menu: não execute a ação de clique ao soltar.
+  const suppress = !!g.suppress;
 
-  if (!cancelled) {
+  // Duplo toque no modo seleção enquadra a cena (equivalente ao botão Ajustar).
+  if (!cancelled && !suppress && !wasDrag && e.pointerType === 'touch' && props.tool === 'select') {
+    const now = performance.now();
+    const prev = lastTap;
+    if (prev && now - prev.t < DOUBLE_TAP_MS && Math.hypot(px - prev.x, py - prev.y) < DOUBLE_TAP_PX) {
+      lastTap = null;
+      preview.arrow = null;
+      preview.robot = null;
+      pushPreview();
+      updateCursor();
+      fit();
+      return;
+    }
+    lastTap = { t: now, x: px, y: py };
+  }
+
+  if (!cancelled && !suppress) {
     switch (g.kind) {
       case 'pan':
         break;
@@ -479,6 +537,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearLongPress();
   ro && ro.disconnect();
   canvas.value && canvas.value.removeEventListener('wheel', onWheel);
   window.removeEventListener('keydown', onKeyDown);
@@ -492,6 +551,8 @@ onBeforeUnmount(() => {
 watch(() => props.scene, (s) => applyScene(s));
 watch(() => props.options, (o) => renderer && renderer.setOptions(toRaw(o)), { deep: true });
 watch(() => [props.tool, props.interactive], () => {
+  clearLongPress();
+  lastTap = null;
   if (gesture && gesture.kind === 'draw') cancelStrokeInProgress();
   gesture = null;
   preview.arrow = null;

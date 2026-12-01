@@ -44,6 +44,8 @@ const scroller = ref(null)
 const natural = ref({ w: 0, h: 0 })
 const zoom = ref(1)
 const pan = ref(null)
+const ptrs = new Map()
+let pinchState = null
 const hasSvg = ref(false)
 const palette = ref([])
 let svgTemplate = null
@@ -457,18 +459,38 @@ function onWheel(e) {
   zoom.value = clamp(zoom.value * (e.deltaY < 0 ? 1.12 : 1 / 1.12), ZOOM_MIN, ZOOM_MAX)
 }
 function onPanDown(e) {
-  if (e.button !== 0 || !scroller.value) return
-  pan.value = { x: e.clientX, y: e.clientY, left: scroller.value.scrollLeft, top: scroller.value.scrollTop }
+  if (!scroller.value) return
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
   scroller.value.setPointerCapture?.(e.pointerId)
+  if (ptrs.size === 2) {
+    // dois dedos: pinça para ampliar/reduzir
+    pan.value = null
+    const [a, b] = [...ptrs.values()]
+    pinchState = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: zoom.value }
+    return
+  }
+  if (ptrs.size > 2) return
+  if (e.button !== 0) return
+  pan.value = { x: e.clientX, y: e.clientY, left: scroller.value.scrollLeft, top: scroller.value.scrollTop }
 }
 function onPanMove(e) {
+  if (!ptrs.has(e.pointerId)) return
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  if (pinchState && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()]
+    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1
+    zoom.value = clamp(pinchState.zoom * (dist / pinchState.dist), ZOOM_MIN, ZOOM_MAX)
+    return
+  }
   if (!pan.value || !scroller.value) return
   scroller.value.scrollLeft = pan.value.left - (e.clientX - pan.value.x)
   scroller.value.scrollTop = pan.value.top - (e.clientY - pan.value.y)
 }
 function onPanUp(e) {
+  ptrs.delete(e.pointerId)
+  if (ptrs.size < 2) pinchState = null
   if (scroller.value?.hasPointerCapture?.(e.pointerId)) scroller.value.releasePointerCapture(e.pointerId)
-  pan.value = null
+  if (!ptrs.size) pan.value = null
 }
 
 // ---- estilo ----
@@ -821,7 +843,7 @@ watch(style, () => scheduleRender(), { deep: true })
 .fv-preview-pane { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .fv-toolbar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .fv-zoom { min-width: 52px; text-align: center; font-size: var(--fs-label); color: var(--text-muted); }
-.fv-scroll { height: min(62vh, 620px); overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; }
+.fv-scroll { height: min(62vh, 620px); overflow: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; touch-action: none; }
 .fv-scroll.panning { cursor: grabbing; }
 .fv-stage { display: flex; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; padding: 14px; box-sizing: border-box; }
 .fv-canvas { display: block; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .12); max-width: none; }
@@ -855,5 +877,11 @@ watch(style, () => scheduleRender(), { deep: true })
   .fv { grid-template-columns: 1fr; }
   .fv-scroll { height: 40vh; }
   .fv-hint { display: none; }
+}
+@media (max-width: 700px) {
+  .fv { gap: var(--sp-4); }
+  .fv-scroll { height: 34vh; }
+  .fv-fields { gap: var(--sp-4); }
+  .fv-toolbar .btn.ghost.sm { font-size: var(--fs-xs); }
 }
 </style>

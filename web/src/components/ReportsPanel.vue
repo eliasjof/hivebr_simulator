@@ -13,7 +13,8 @@ import { t } from '../i18n/index.js'
 import { IFMG_HEADER } from '../learning/report.js'
 
 const localContent = ref('')
-const isEditing = ref(true)
+// No celular o relatório abre no modo leitura; a prévia usa a tela inteira.
+const isEditing = ref(!store.phone)
 const splitRatio = ref(50)
 const dragging = ref(false)
 const selectedTemplate = ref('experiment')
@@ -713,12 +714,16 @@ function toggleEdit() {
 
 function onSplitDrag(e) {
   if (!dragging.value) return
-  const rect = document.querySelector('.reports-split').getBoundingClientRect()
+  const rect = document.querySelector('.reports-split')?.getBoundingClientRect()
+  if (!rect) return
   const pct = ((e.clientX - rect.left) / rect.width) * 100
   splitRatio.value = Math.max(20, Math.min(80, pct))
 }
 
-function startDrag() { dragging.value = true }
+function startDrag(e) {
+  e?.preventDefault?.()
+  dragging.value = true
+}
 function stopDrag() { dragging.value = false }
 
 function onDocClick() { showReportList.value = false }
@@ -740,13 +745,15 @@ function normalizeIfmgReports() {
 onMounted(() => {
   normalizeIfmgReports()
   if (activeReport.value) localContent.value = activeReport.value.content
-  window.addEventListener('mousemove', onSplitDrag)
-  window.addEventListener('mouseup', stopDrag)
+  window.addEventListener('pointermove', onSplitDrag)
+  window.addEventListener('pointerup', stopDrag)
+  window.addEventListener('pointercancel', stopDrag)
   document.addEventListener('click', onDocClick)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('mousemove', onSplitDrag)
-  window.removeEventListener('mouseup', stopDrag)
+  window.removeEventListener('pointermove', onSplitDrag)
+  window.removeEventListener('pointerup', stopDrag)
+  window.removeEventListener('pointercancel', stopDrag)
   document.removeEventListener('click', onDocClick)
 })
 
@@ -807,11 +814,11 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
         </div>
       </div>
 
-      <div v-if="activeReport" class="reports-split">
-        <div class="pane editor-pane" :style="{ width: splitRatio + '%' }">
+      <div v-if="activeReport" class="reports-split" :class="{ 'phone-single': store.phone }">
+        <div class="pane editor-pane" :class="{ 'pane-hidden': store.phone && !isEditing }" :style="store.phone ? undefined : { width: splitRatio + '%' }">
           <div class="toolbar">
-            <button class="btn ghost icon sm" @click="toggleEdit" :data-tip="isEditing ? 'Preview' : 'Edit'" :aria-label="isEditing ? 'Switch to preview' : 'Switch to edit'">
-              <Icon :name="isEditing ? 'eye' : 'edit'" :size="14" />
+            <button class="btn ghost icon sm edit-toggle" @click="toggleEdit" :data-tip="isEditing ? t('report.preview') : t('report.edit')" :aria-label="isEditing ? t('report.preview') : t('report.edit')">
+              <Icon :name="isEditing ? 'eye' : 'edit'" :size="14" /><span class="edit-label">{{ isEditing ? t('report.preview') : t('report.edit') }}</span>
             </button>
             <button class="btn ghost icon sm" @click="exportMD()" data-tip="Export .md"><Icon name="download" :size="14" /></button>
             <button class="btn ghost icon sm" @click="exportHTML()" data-tip="Export HTML"><Icon name="code" :size="14" /></button>
@@ -830,10 +837,10 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
             aria-label="Markdown editor"
           />
         </div>
-        <div class="split-handle" @mousedown="startDrag" :style="{ left: splitRatio + '%' }" aria-label="Resize panes" role="slider" aria-valuemin="20" aria-valuemax="80" :aria-valuenow="Math.round(splitRatio)" tabindex="0">
+        <div v-if="!store.phone" class="split-handle" @pointerdown="startDrag" :style="{ left: splitRatio + '%' }" aria-label="Resize panes" role="slider" aria-valuemin="20" aria-valuemax="80" :aria-valuenow="Math.round(splitRatio)" tabindex="0">
           <Icon name="dots" :size="16" />
         </div>
-        <div class="pane preview-pane" :style="{ width: (100 - splitRatio) + '%' }">
+        <div class="pane preview-pane" :class="{ 'pane-hidden': store.phone && isEditing }" :style="store.phone ? undefined : { width: (100 - splitRatio) + '%' }">
           <div class="md-preview" :class="activeReport?.template ? `tpl-${activeReport.template}` : null" v-html="previewHTML" />
         </div>
       </div>
@@ -975,6 +982,11 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
 .empty-logo { width: 80px; height: auto; opacity: 0.6; }
 .reports-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .reports-split { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+/* No celular só um painel é exibido por vez: a prévia ou o editor. */
+.reports-split.phone-single .pane { flex: 1 1 100%; width: 100% !important; min-width: 0; }
+.reports-split.phone-single .editor-pane { border-right: none; }
+.pane-hidden { display: none !important; }
+.edit-label { display: none; }
 .pane { flex: none; display: flex; flex-direction: column; min-width: 120px; overflow: hidden; }
 .editor-pane { border-right: 1px solid var(--border); }
 .toolbar {
@@ -1114,4 +1126,16 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
 .capture-info { padding: 8px; display: flex; flex-direction: column; gap: 2px; }
 .capture-name { font-size: 0.85em; font-weight: 500; color: var(--text); }
 .capture-date { font-size: 0.75em; color: var(--text-muted); }
+
+@media (pointer: coarse) {
+  .md-editor { font-size: 16px; }
+}
+@media (max-width: 700px) {
+  .edit-toggle { width: auto !important; padding: 0 10px !important; gap: 6px; }
+  .edit-label { display: inline; font-size: 12px; }
+  .toolbar { flex-wrap: wrap; }
+  .template-grid { grid-template-columns: 1fr; }
+  .modal-overlay { padding: 8px; }
+  .modal { max-height: 94vh; }
+}
 </style>

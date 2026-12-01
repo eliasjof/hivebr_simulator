@@ -139,10 +139,10 @@ def _purge_user_modules(before):
 
 # ---------------------------------------------------------- matplotlib ----
 class _MplHook(importlib.abc.MetaPathFinder):
-    """Patches matplotlib.pyplot right after the user script imports it."""
+    """Patches matplotlib.pyplot / matplotlib.figure as they are imported."""
 
     def find_spec(self, name, path=None, target=None):
-        if name != "matplotlib.pyplot":
+        if name not in ("matplotlib.pyplot", "matplotlib.figure"):
             return None
         for finder in sys.meta_path:
             if finder is self or not hasattr(finder, "find_spec"):
@@ -152,13 +152,29 @@ class _MplHook(importlib.abc.MetaPathFinder):
                 loader = spec.loader
                 original = loader.exec_module
 
-                def exec_module(module, _orig=original):
+                def exec_module(module, _orig=original, _name=name):
                     _orig(module)
-                    _patch_pyplot(module)
+                    if _name == "matplotlib.pyplot":
+                        _patch_pyplot(module)
+                    else:
+                        _patch_figure_savefig()
 
                 loader.exec_module = exec_module
                 return spec
         return None
+
+
+# Figuras salvas com plt.savefig() são guardadas para aparecer depois que o
+# script termina (a janela de figuras não deve piscar durante a execução).
+_SAVEFIG_QUEUE: list = []   # [(figure, payload)]
+_POSTED_FIGS: list = []     # figuras já enviadas ao host neste run
+_CAPTURE_LOCK = False       # evita recursão ao usar savefig internamente
+_FIGURE_PATCHED = False
+
+
+def _reset_figure_state():
+    _SAVEFIG_QUEUE.clear()
+    _POSTED_FIGS.clear()
 
 
 def _patch_pyplot(plt):
@@ -170,27 +186,90 @@ def _patch_pyplot(plt):
         pass
 
     def show(*args, **kwargs):
-        for num in plt.get_fignums():
+        for num in list(plt.get_fignums()):
             fig = plt.figure(num)
-            png = _save_figure(fig, "png")
-            svg = _save_figure(fig, "svg")
-            host.post("figure", {"title": _fig_title(fig, num),
-                                 "png_b64": png,
-                                 "svg_b64": svg})
+            _emit_figure(fig, num=num)
+        _SAVEFIG_QUEUE.clear()
         plt.close("all")
 
     plt.show = show
     plt._hivebr_patched = True
+    _patch_figure_savefig()
+
+
+def _patch_figure_savefig():
+    """Faz plt.savefig()/fig.savefig() também exibir a figura na aba Figuras."""
+    global _FIGURE_PATCHED
+    if _FIGURE_PATCHED:
+        return
+    try:
+        from matplotlib.figure import Figure
+    except Exception:
+        return
+    original = Figure.savefig
+
+    def savefig(self, *args, **kwargs):
+        out = original(self, *args, **kwargs)
+        if not _CAPTURE_LOCK:
+            _queue_saved_figure(self)
+        return out
+
+    Figure.savefig = savefig
+    _FIGURE_PATCHED = True
+
+
+def _queue_saved_figure(fig):
+    if any(queued is fig for queued, _ in _SAVEFIG_QUEUE):
+        return
+    payload = _figure_payload(fig)
+    if payload:
+        _SAVEFIG_QUEUE.append((fig, payload))
+
+
+def _figure_payload(fig, num=None):
+    png = _save_figure(fig, "png")
+    if not png:
+        return None
+    svg = _save_figure(fig, "svg")
+    return {
+        "title": _fig_title(fig, num if num is not None else getattr(fig, "number", 0)),
+        "png_b64": png,
+        "svg_b64": svg,
+    }
+
+
+def _emit_figure(fig, num=None, payload=None):
+    if any(posted is fig for posted in _POSTED_FIGS):
+        return False
+    data = payload or _figure_payload(fig, num)
+    if not data:
+        return False
+    host.post("figure", data)
+    _POSTED_FIGS.append(fig)
+    return True
+
+
+def _flush_figures():
+    """Envia as figuras que só foram salvas com savefig(), no fim da execução."""
+    pending = list(_SAVEFIG_QUEUE)
+    _SAVEFIG_QUEUE.clear()
+    for fig, payload in pending:
+        _emit_figure(fig, payload=payload)
 
 
 def _save_figure(fig, fmt):
     """Serializa a figura no formato pedido (SVG permite reestilizar na janela)."""
+    global _CAPTURE_LOCK
+    previous = _CAPTURE_LOCK
+    _CAPTURE_LOCK = True
     try:
         buf = io.BytesIO()
         fig.savefig(buf, format=fmt, dpi=100, bbox_inches="tight")
         return base64.b64encode(buf.getvalue()).decode("ascii")
     except Exception:
         return None
+    finally:
+        _CAPTURE_LOCK = previous
 
 
 def _fig_title(fig, num):
@@ -209,6 +288,8 @@ def _prepare_matplotlib():
         sys.meta_path.insert(0, _MplHook())
     if "matplotlib.pyplot" in sys.modules:
         _patch_pyplot(sys.modules["matplotlib.pyplot"])
+    elif "matplotlib.figure" in sys.modules:
+        _patch_figure_savefig()
 
 
 def _close_figures():
@@ -218,6 +299,7 @@ def _close_figures():
             plt.close("all")
         except Exception:
             pass
+    _SAVEFIG_QUEUE.clear()
 
 
 # ----------------------------------------------------------------- run ----
@@ -257,6 +339,7 @@ def run_user_code(code: str, autostart: bool = False, filename: str | None = Non
 
     simulator.autostart = bool(autostart)
     _prepare_matplotlib()
+    _reset_figure_state()
     sys.argv = ["user_script.py"]
     sys.path.insert(0, os.path.dirname(script))  # like running the file: siblings are importable
     os.chdir(ROOT)
@@ -273,6 +356,7 @@ def run_user_code(code: str, autostart: bool = False, filename: str | None = Non
         result["error"] = _error_report(exc, script)
     finally:
         simulator.autostart = False
+        _flush_figures()
         _close_figures()
         sys.argv = saved[0]
         sys.path[:] = saved[1]

@@ -2,6 +2,7 @@
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Logo from './Logo.vue'
 import StudentChip from './StudentChip.vue'
+import Icon from './Icon.vue'
 import {
   store, scene, catalog, newFile, pickFile, downloadScript, saveNow, runCode, stopCode, toggleSim, stepOnce, resetSim,
   restartScene, restartPage, clearSiteData,
@@ -12,6 +13,7 @@ import { t, choice, setChoice, fmtInt } from '../i18n/index.js'
 
 const open = ref(null)   // id do menu aberto
 const sub = ref(null)    // índice do submenu aberto dentro do menu atual
+const drawer = ref(false) // menu vertical do celular
 const root = ref(null)
 const idle = computed(() => store.run.state === 'idle')
 const live = computed(() => store.run.state === 'running')
@@ -114,6 +116,13 @@ function act(it, i) {
   closeMenu()
   if (!it.disabled) it.run()
 }
+// Itens do drawer: sem submenus aninhados, para caber na largura do celular.
+function pickDrawer(it) {
+  if (!it || it.sep || it.submenu || it.disabled) return
+  drawer.value = false
+  it.run()
+}
+function closeDrawer() { drawer.value = false; closeMenu() }
 function topKey(e, i) {
   const n = menus.value.length
   if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -164,7 +173,10 @@ function itemKey(e) {
     else closeMenu(true)
   } else if (e.key === 'Tab') closeMenu()
 }
-function onDoc(e) { if (open.value && !root.value.contains(e.target)) closeMenu() }
+function onDoc(e) {
+  if (open.value && !root.value.contains(e.target)) closeMenu()
+  if (drawer.value && !e.target.closest?.('.drawer, .hamb')) drawer.value = false
+}
 onMounted(() => document.addEventListener('pointerdown', onDoc))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDoc))
 
@@ -190,6 +202,7 @@ const summary = computed(() => {
 <template>
   <header ref="root" class="mb">
     <div class="brand"><Logo :size="22" /><b>hiveBr</b><span>Web Studio</span></div>
+    <button class="hamb" :aria-label="t('menu.open')" :aria-expanded="drawer" aria-haspopup="dialog" @click="drawer = !drawer"><Icon name="list" :size="20" /></button>
     <nav class="menus" role="menubar" :aria-label="t('menu.aria')">
       <div v-for="(m, i) in menus" :key="m.id" class="m">
         <button class="top" role="menuitem" aria-haspopup="true" :aria-expanded="open === m.id" :data-menu="m.id" :class="{ on: open === m.id }"
@@ -217,6 +230,28 @@ const summary = computed(() => {
     <div class="center" aria-live="polite"><b>{{ title }}</b><span>·</span><span>{{ summary }}</span></div>
     <StudentChip />
     <div class="pill" data-testid="pill" :class="pill.c" role="status"><i />{{ pill.t }}</div>
+
+    <div v-if="drawer" class="drawer menu-surface" role="dialog" :aria-label="t('menu.open')">
+      <div class="dr-head">
+        <b>{{ t('menu.open') }}</b>
+        <button class="btn ghost icon sm" :aria-label="t('common.close')" @click="closeDrawer"><Icon name="close" :size="16" /></button>
+      </div>
+      <section v-for="m in menus" :key="m.id" class="dr-sec">
+        <div class="dr-title">{{ m.label }}</div>
+        <template v-for="(it, k) in m.items" :key="k">
+          <hr v-if="it.sep" />
+          <template v-else-if="it.submenu">
+            <div class="dr-title">{{ it.label }}</div>
+            <button v-for="(si, j) in it.submenu" :key="'s' + j" class="dr-it" role="menuitemradio" :aria-checked="si.radio" @click="pickDrawer(si)">
+              <span class="ck">{{ si.radio ? '●' : '' }}</span><span class="lb">{{ si.label }}</span>
+            </button>
+          </template>
+          <button v-else class="dr-it" :disabled="it.disabled" @click="pickDrawer(it)">
+            <span class="ck">{{ it.check ? '✓' : '' }}</span><span class="lb">{{ it.label }}</span><kbd v-if="it.key">{{ it.key }}</kbd>
+          </button>
+        </template>
+      </section>
+    </div>
   </header>
 </template>
 
@@ -248,6 +283,36 @@ hr { border: none; border-top: 1px solid var(--border); margin: var(--sp-2) 0; w
 .pill.ok i { background: var(--topbar-ok); } .pill.run i { background: var(--topbar-ok); animation: pulse 1.4s infinite; }
 .pill.warn i { background: var(--topbar-warn); } .pill.bad i { background: var(--topbar-danger); }
 @keyframes pulse { 50% { opacity: .35; } }
+.hamb { display: none; align-items: center; justify-content: center; width: 40px; height: 36px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--topbar-text); }
+.hamb:hover, .hamb[aria-expanded="true"] { background: var(--topbar-hover); }
+.drawer { display: none; }
 @media (max-width: 1100px) { .center, .brand span { display: none; } }
+@media (max-width: 900px) {
+  .drop { max-width: calc(100vw - 16px); }
+  .sub { left: auto; right: calc(100% - var(--sp-2)); }
+}
 @media (max-width: 760px) { .brand b { display: none; } .mb { gap: var(--sp-4); padding: 0 var(--sp-3); } .top { padding: 0 var(--sp-3); } }
+@media (max-width: 700px) {
+  .menus { display: none; }
+  .hamb { display: inline-flex; }
+  .mb { gap: var(--sp-3); }
+  .mb :deep(.chip) { display: none; }
+  .drawer {
+    display: flex; position: fixed; top: calc(var(--menubar-h) + var(--sat)); left: 0; right: 0; bottom: 0;
+    z-index: var(--z-menu); flex-direction: column; gap: var(--sp-2); overflow: auto;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-6) + var(--sab));
+    background: var(--surface); color: var(--text); border-top: 1px solid var(--border); box-shadow: var(--shadow);
+  }
+  .dr-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
+  .dr-head b { font-size: var(--fs-lg); }
+  .dr-sec { padding: var(--sp-2) 0; }
+  .dr-title { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+  .dr-it { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 44px; padding: 0 var(--sp-4); border: none; border-radius: var(--radius-sm); background: none; color: var(--text); text-align: left; font-size: var(--fs-md); }
+  .dr-it:hover:not(:disabled), .dr-it:focus-visible { background: var(--accent-soft); outline: none; }
+  .dr-it:disabled { color: var(--text-faint); }
+  .dr-it .lb { flex: 1; }
+  .dr-it kbd { background: none; border: none; color: var(--text-muted); padding: 0; font-size: var(--fs-xs); }
+  .drawer hr { border: none; border-top: 1px solid var(--border); margin: var(--sp-2) var(--sp-4); }
+}
+@media (max-width: 420px) { .pill { display: none; } }
 </style>

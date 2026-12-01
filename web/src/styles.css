@@ -1,4 +1,10 @@
 :root {
+  /* áreas seguras (notch/indicador do celular) */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+
   /* fontes */
   --font-ui: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
@@ -42,6 +48,7 @@
   --left-w: 240px;
   --right-w: 460px;
   --bottom-h: 220px;
+  --touchbar-h: 46px;
 
   /* camadas */
   --z-raised: 5;
@@ -246,6 +253,37 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 }
 
 h2, h3, h4 { margin: 0; font-weight: 600; }
+
+/* ---- celular: controles maiores e barras mais compactas ------------------ */
+@media (max-width: 700px) {
+  :root {
+    --menubar-h: 46px;
+    --toolbar-h: 48px;
+    --status-h: 26px;
+    --rail-w: 40px;
+    --tabs-h: 40px;
+    --panel-head-h: 44px;
+    --docbar-h: 42px;
+    --fw-title-h: 44px;
+    --h-touch: 44px;
+    --touchbar-h: 48px;
+  }
+  body { font-size: 13.5px; }
+  .side .ph, .card-h { padding-left: var(--sp-5); }
+}
+
+/* Ponteiro grosso (toque): alvos de pelo menos 44 px e sem tooltips presos. */
+@media (pointer: coarse) {
+  .btn { min-height: 44px; padding-left: 12px; padding-right: 12px; }
+  .btn.sm { min-height: 40px; padding-left: 10px; padding-right: 10px; }
+  .btn.icon, .btn.icon.sm { width: 44px; min-height: 44px; padding: 0; }
+  .tab { min-height: 40px; padding-left: 12px; padding-right: 12px; }
+  .rail { padding-top: 12px; }
+  .input, select.input, input[type="text"], input[type="number"], input[type="search"], textarea, select {
+    min-height: 44px; font-size: 16px;
+  }
+  [data-tip]::after { display: none !important; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }

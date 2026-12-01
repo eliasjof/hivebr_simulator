@@ -131,8 +131,9 @@ mexe nos seus scripts e fica salva no navegador (`hivebr.web.locale.v1`).
   variantes `aaline` e `aalines`) são capturadas. `ellipse` e `arc` não desenham,
   e texto não é desenhado. Por isso o painel de texto do exemplo de seguidor de
   linha hexagonal não aparece.
-- **Figuras do matplotlib.** `plt.show()` gera uma figura na aba Figuras da
-  janela Gráficos. `plt.savefig()` não gera figura na interface.
+- **Figuras do matplotlib.** `plt.show()` e `plt.savefig()` geram uma figura na
+  aba Figuras da janela Gráficos (o arquivo pedido por `savefig` também é gravado).
+  Um botão “Abrir exemplo matplotlib” na aba Figuras carrega um script funcional.
 - **Arquivos.** CSV, PKL, YAML e o PNG da pista são baixados pelo navegador.
 - **Primeira carga.** O navegador baixa o runtime e os pacotes da seção Rede.
   A execução só começa depois do download.
