@@ -52,24 +52,24 @@ const ed = () => store.editorApi
 
 <template>
   <div ref="root" class="tb" role="toolbar" :aria-label="t('toolbar.aria')" @scroll.passive="menu = false">
-    <div class="grp">
+    <div class="grp grp-file">
       <button class="btn ghost icon" :aria-label="t('file.new')" :data-tip="t('file.new')" data-tip-pos="start" @click="newFile"><Icon name="file" /></button>
       <button class="btn ghost icon" :aria-label="t('file.open_short')" :data-tip="t('file.open_tip')" @click="pickFile"><Icon name="open" /></button>
       <button class="btn ghost icon" :aria-label="t('file.download')" :data-tip="t('file.download')" @click="downloadScript"><Icon name="save" /></button>
     </div>
-    <span class="sep" />
-    <div class="grp">
+    <span class="sep sep-file" />
+    <div class="grp grp-edit">
       <button class="btn ghost icon" :disabled="!ed()" :aria-label="t('edit.undo')" :data-tip="t('edit.undo_tip')" @click="ed()?.undo()"><Icon name="undo" /></button>
       <button class="btn ghost icon" :disabled="!ed()" :aria-label="t('edit.redo')" :data-tip="t('edit.redo_tip')" @click="ed()?.redo()"><Icon name="redo" /></button>
     </div>
-    <span class="sep" />
-    <div class="grp">
+    <span class="sep sep-edit" />
+    <div class="grp grp-aux">
       <button class="btn ghost" @click="store.modals.learning = true"><Icon name="graduation" />{{ t('toolbar.learn') }}</button>
       <button class="btn ghost" @click="store.modals.examples = true"><Icon name="book" />{{ t('toolbar.examples') }}</button>
       <button class="btn ghost" :data-tip="t('toolbar.demo_tip')" @click="runDemo"><Icon name="demo" />{{ t('toolbar.demo') }}</button>
     </div>
-    <span class="sep" />
-    <div class="grp">
+    <span class="sep sep-aux" />
+    <div class="grp grp-run">
       <button class="btn ghost act go" :disabled="runDisabled" :data-tip="t('toolbar.run_tip')" @click="toggleRun"><Icon name="play" :size="14" />{{ runLabel }}</button>
       <button class="btn ghost act pause" :disabled="!live" :aria-label="store.stats.running ? t('sim.pause') : t('sim.start')" :data-tip="(store.stats.running ? t('sim.pause') : t('sim.start')) + ' (' + t('key.space') + ')'" @click="toggleSim">
         <Icon :name="store.stats.running ? 'pause' : 'play'" :size="14" /><span class="lbl">{{ store.stats.running ? t('sim.pause') : t('sim.start_short') }}</span></button>
@@ -117,4 +117,11 @@ const ed = () => store.editorApi
 @media (min-width: 900px) { .tb { overflow: visible; } } /* tooltips ficam visíveis; abaixo disso a barra rola */
 @media (max-width: 1280px) { .lbl { display: none; } }
 @media (max-width: 899px) { .btn.icon { width: var(--h-touch); min-height: var(--h-touch); } }
+/* No celular a barra inferior já concentra executar/parar/pausar e o editor;
+   a barra superior fica com ferramentas, camadas e controles de simulação. */
+@media (max-width: 700px) {
+  .grp-file, .grp-edit, .grp-aux, .sep-file, .sep-edit, .sep-aux { display: none; }
+  .act.go, .act.pause, .act.stop { display: none; }
+  .tb { gap: var(--sp-3); padding: 0 var(--sp-4); }
+}
 </style>

@@ -63,4 +63,15 @@ onBeforeUnmount(() => {
 .m-foot { display: flex; justify-content: flex-end; gap: var(--sp-4); padding: 10px var(--sp-6); border-top: 1px solid var(--border); }
 @keyframes fade { from { opacity: 0 } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98) } }
+/* No celular o modal ocupa a tela inteira, respeitando notch e barra inferior. */
+@media (max-width: 700px) {
+  .backdrop { padding: 0; place-items: stretch; }
+  .modal {
+    max-width: none !important; width: 100%; height: 100%; max-height: none;
+    border-radius: 0; padding-top: var(--sat); padding-bottom: var(--sab);
+  }
+  .m-head { padding: var(--sp-5) var(--sp-4) var(--sp-4); min-height: var(--fw-title-h); }
+  .m-body { padding: var(--sp-2) var(--sp-4) var(--sp-5); }
+  .m-foot { padding: 10px var(--sp-4); flex-wrap: wrap; }
+}
 </style>

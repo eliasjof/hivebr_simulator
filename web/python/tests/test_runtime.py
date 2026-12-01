@@ -284,6 +284,38 @@ print("backend", plt.get_backend())
         check(r["ok"] and len(e.host.of("figure")) == 1, r)
 
 
+def test_matplotlib_savefig_emits_figure_once():
+    code = '''
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots()
+ax.plot([2, 4, 6]); ax.set_title("salva")
+fig.savefig("demo.png")
+fig.savefig("demo.svg")
+plt.savefig("demo2.png")          # mesma figura: não duplica na aba Figuras
+'''
+    with env() as e:
+        r = e.run(code)
+        check(r["ok"], r)
+        figs = e.host.of("figure")
+        check(len(figs) == 1 and figs[0]["title"] == "salva", figs and [f["title"] for f in figs])
+        check(figs[0]["png_b64"] and figs[0]["svg_b64"], "payload incompleto")
+        check((e.root / "demo.png").exists() and (e.root / "demo.svg").exists(), "arquivos do usuário ausentes")
+
+
+def test_matplotlib_savefig_and_show_do_not_duplicate():
+    code = '''
+import matplotlib.pyplot as plt
+plt.plot([1, 2]); plt.title("unica")
+plt.savefig("a.png")
+plt.show()
+'''
+    with env() as e:
+        r = e.run(code)
+        check(r["ok"], r)
+        figs = e.host.of("figure")
+        check(len(figs) == 1 and figs[0]["title"] == "unica", figs and [f["title"] for f in figs])
+
+
 def test_matplotlib_not_imported_unless_used():
     with env() as e:
         r = e.run(BASIC.replace("sim.run()", "pass"))

@@ -100,6 +100,16 @@ window.addEventListener('pagehide', persistWindows)
 const prefs = lsGet(LS.prefs, {})
 const initialTheme = prefs.theme || 'light'
 
+// Detecção do formato do aparelho. "phone" é o layout de uma coluna; "compact"
+// cobre tablets e janelas estreitas; "desktop" mantém o IDE completo.
+const coarseQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(pointer: coarse)') : null
+function deviceForm(vw = window.innerWidth) {
+  if (vw < 700) return 'phone'
+  if (vw < 1100 || coarseQuery?.matches) return 'compact'
+  return 'desktop'
+}
+const initialForm = deviceForm()
+
 const defaultExample = getCatalog(locale.value).find((e) => e.id === DEFAULT_EXAMPLE_ID)
 let tabsInit = lsGet(LS.tabs, null)
 if (!tabsInit || !Array.isArray(tabsInit.tabs) || !tabsInit.tabs.length) {
@@ -116,7 +126,25 @@ if (!tabsInit.tabs.some((t) => t.id === tabsInit.activeId && t.open !== false)) 
 const activeInit = tabsInit.tabs.find((t) => t.id === tabsInit.activeId)
   || { name: t('script.default_name'), code: '', baseline: '' }
 
-const LAYOUT_DEFAULTS = { leftOpen: true, rightOpen: true, bottomOpen: true, leftW: 240, rightW: 460, bottomH: 220, bottomTab: 'console', rightMaximized: false, reportsOpen: false, reportsW: 460, reportsMaximized: false, activeReportId: null, showReportTemplateModal: false, centerTab: 'sim' }
+const DESKTOP_LAYOUT = { leftOpen: true, rightOpen: true, bottomOpen: true, leftW: 240, rightW: 460, bottomH: 220, bottomTab: 'console', rightMaximized: false, reportsOpen: false, reportsW: 460, reportsMaximized: false, activeReportId: null, showReportTemplateModal: false, centerTab: 'sim' }
+const COMPACT_LAYOUT = { ...DESKTOP_LAYOUT, leftOpen: false, rightOpen: false, bottomOpen: false, leftW: 300, rightW: 420, reportsW: 420, bottomH: 180 }
+const PHONE_LAYOUT = { ...COMPACT_LAYOUT, leftW: 320, rightW: 360, reportsW: 360, bottomH: 150 }
+function layoutDefaults(form) {
+  return { ...(form === 'desktop' ? DESKTOP_LAYOUT : form === 'phone' ? PHONE_LAYOUT : COMPACT_LAYOUT) }
+}
+function initialLayout(form) {
+  const base = layoutDefaults(form)
+  const saved = prefs.layout && prefs.form === form ? prefs.layout : null
+  if (!saved) return base
+  if (form === 'desktop') return { ...base, ...saved }
+  // No celular/tablet os painéis sempre começam fechados: a simulação é a
+  // primeira tela. Só os tamanhos escolhidos pelo usuário são reaproveitados.
+  const out = { ...base }
+  for (const k of ['leftW', 'rightW', 'bottomH', 'reportsW', 'bottomTab', 'centerTab']) {
+    if (saved[k] != null) out[k] = saved[k]
+  }
+  return out
+}
 const client = new SimClient({ clientConfig: lsGet(LS.clientConfig, null) })
 
 // ---- reports ----
@@ -179,8 +207,11 @@ export const store = reactive({
   fileName: activeInit.name,
   editorApi: null,
   jumpLine: null,
-  layout: { ...LAYOUT_DEFAULTS, ...(prefs.layout || {}) },
-  narrow: window.innerWidth < 1100,
+  layout: initialLayout(initialForm),
+  narrow: initialForm !== 'desktop',
+  phone: initialForm === 'phone',
+  form: initialForm,
+  coarse: !!coarseQuery?.matches,
   vw: window.innerWidth,
   sceneCounts: { obstacles: 0, recharge: 0, waypoints: 0 },
   zoomPct: 100,
@@ -294,6 +325,9 @@ export function openWindow(id) {
   const w = windows[id]
   w.open = true
   w.minimized = false
+  // No celular as janelas flutuantes ocupam a tela; arrastar/redimensionar
+  // continua disponível no tablet e no desktop.
+  if (store.phone) w.maximized = true
   clampWindow(w, id)
   focusWindow(id)
 }
@@ -307,7 +341,7 @@ export function resetLayout() {
   Object.keys(WINDOW_DEFS).forEach((id, i) => {
     Object.assign(windows[id], defaultGeometry(id, i), { maximized: false, minimized: false })
   })
-  Object.assign(store.layout, LAYOUT_DEFAULTS)
+  Object.assign(store.layout, layoutDefaults(store.form))
 }
 Object.entries(windows).forEach(([id, w]) => clampWindow(w, id)) // o monitor pode ter mudado
 watch(windows, schedulePersist, { deep: true })
@@ -316,15 +350,17 @@ watch(windows, schedulePersist, { deep: true })
 function persistPrefs() {
   lsSet(LS.prefs, {
     theme: store.theme, autostart: store.autostart, speed: store.speed, options: { ...store.options },
-    obstacleRadius: store.obstacleRadius, mapResolution: store.mapResolution, layout: { ...store.layout },
+    obstacleRadius: store.obstacleRadius, mapResolution: store.mapResolution, layout: { ...store.layout }, form: store.form,
   })
 }
-watch(() => [store.theme, store.autostart, store.speed, store.obstacleRadius, store.mapResolution, store.lineWidth, { ...store.layout }, { ...store.options }], persistPrefs, { deep: true })
+watch(() => [store.theme, store.autostart, store.speed, store.obstacleRadius, store.mapResolution, store.lineWidth, store.form, { ...store.layout }, { ...store.options }], persistPrefs, { deep: true })
 
 export function applyTheme(theme) {
   store.theme = theme
   store.options.themeOverride = theme
   document.documentElement.dataset.theme = theme
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.content = theme === 'dark' ? '#060b17' : '#0f172a'
 }
 export function toggleTheme() { applyTheme(store.theme === 'dark' ? 'light' : 'dark') }
 applyTheme(initialTheme)
@@ -565,6 +601,17 @@ export function openPanel(which, tab) {
     else { store.layout.leftOpen = false; if (which === 'right') store.layout.reportsOpen = false }
     rememberNarrow(which, true)
   }
+  // No celular o editor ocupa a tela toda; o botão Código da barra inferior
+  // alterna entre ele e a simulação.
+  if (which === 'right' && store.phone && !store.layout.rightMaximized) toggleRightMaximized()
+}
+// Fecha os painéis laterais e o scrim (celular/tablet), preservando o dock.
+export function closeSidePanels() {
+  if (store.layout.rightMaximized) { store.layout.rightMaximized = false; delete store.layout._prevRightMax }
+  if (store.layout.reportsMaximized) { store.layout.reportsMaximized = false; delete store.layout._prevReportsMax }
+  store.layout.leftOpen = false
+  store.layout.rightOpen = false
+  store.layout.reportsOpen = false
 }
 export function togglePanel(which) {
   const k = which + 'Open'
@@ -618,6 +665,7 @@ export function toggleReportsPanel() {
   store.layout.reportsMaximized = false
   store.layout.rightOpen = false // close code panel when opening reports
   if (store.narrow) { store.layout.leftOpen = false; rememberNarrow('reports', true) }
+  if (store.phone && !store.layout.reportsMaximized) toggleReportsMaximized()
 }
 export function toggleReportTemplateModal() {
   const opening = !store.layout.showReportTemplateModal
@@ -626,6 +674,7 @@ export function toggleReportTemplateModal() {
     store.layout.reportsOpen = true
     store.layout.rightOpen = false
     if (store.narrow) { store.layout.leftOpen = false; rememberNarrow('reports', true) }
+    if (store.phone && !store.layout.reportsMaximized) toggleReportsMaximized()
   }
   store.layout.showReportTemplateModal = opening
 }
@@ -637,6 +686,7 @@ export function openReport(id) {
   store.layout.reportsOpen = true
   store.layout.rightOpen = false
   if (store.narrow) { store.layout.leftOpen = false; rememberNarrow('reports', true) }
+  if (store.phone && !store.layout.reportsMaximized) toggleReportsMaximized()
 }
 export function closeReportsPanel() {
   // Keep the open tabs (and the active one) so reopening the panel returns to
@@ -1358,6 +1408,10 @@ function wire() {
       fontSize: 16,
       style: defaultFigureStyle(),
     })
+    // Descoberta: uma figura criada por plt.show()/savefig() aparece na
+    // aba Figuras em vez de ficar escondida atrás do editor.
+    store.layout.centerTab = 'figs'
+    if (store.phone) closeSidePanels()
     toast(t('toast.figure_captured', { title: p.title || t('plots.untitled') }))
   })
   on('notice', (p) => {
@@ -1417,33 +1471,67 @@ export function writeClientConfig(yaml, path = '/hivebr/config/default.yaml') {
 }
 export const params = ref(null)
 
-export function setNarrow(v) {
-  if (v === store.narrow) return
-  store.narrow = v
-  if (v) {
-    // Guarda o layout atual para devolvê-lo quando a janela voltar a ser larga.
-    store.layout._narrowPrev = {
-      leftOpen: store.layout.leftOpen,
-      rightOpen: store.layout.rightOpen,
-      reportsOpen: store.layout.reportsOpen,
-    }
-    store.layout.leftOpen = false
-    // Não fecha o painel direito se ele estiver maximizado (ou relatórios maximizados)
-    if (!store.layout.rightMaximized && !store.layout.reportsMaximized) {
-      store.layout.rightOpen = false
-      store.layout.reportsOpen = false
-    }
-  } else {
-    // Alargar a janela deve trazer de volta os painéis que estavam abertos.
-    const prev = store.layout._narrowPrev
+/**
+ * Atualiza o formato do aparelho (phone/compact/desktop) e os sinalizadores
+ * usados pela interface. É chamada no mount e no resize; também escuta a
+ * mudança de ponteiro (mouse x toque) do sistema.
+ */
+function syncDeviceForm() {
+  const form = deviceForm()
+  const coarse = !!coarseQuery?.matches
+  const changed = form !== store.form
+  const wasDesktop = store.form === 'desktop'
+  store.coarse = coarse
+  store.form = form
+  store.phone = form === 'phone'
+  store.narrow = form !== 'desktop'
+
+  if (!changed) return false
+  if (form === 'desktop') {
+    // Ao alargar, devolve os painéis que estavam abertos no desktop.
+    const prev = store.layout._desktopPrev
     if (prev) {
       if (typeof prev.leftOpen === 'boolean') store.layout.leftOpen = prev.leftOpen
       if (typeof prev.rightOpen === 'boolean') store.layout.rightOpen = prev.rightOpen
       if (typeof prev.reportsOpen === 'boolean') store.layout.reportsOpen = prev.reportsOpen
-      delete store.layout._narrowPrev
+      if (typeof prev.bottomOpen === 'boolean') store.layout.bottomOpen = prev.bottomOpen
+      delete store.layout._desktopPrev
+    }
+    delete store.layout._narrowPrev
+    return true
+  }
+
+  if (wasDesktop) {
+    store.layout._desktopPrev = {
+      leftOpen: store.layout.leftOpen,
+      rightOpen: store.layout.rightOpen,
+      reportsOpen: store.layout.reportsOpen,
+      bottomOpen: store.layout.bottomOpen,
     }
   }
+  // Entrando no modo estreito: fecha os painéis, mas mantém um painel
+  // maximizado (editor/relatórios) se o usuário estiver trabalhando nele.
+  if (!store.layout.rightMaximized && !store.layout.reportsMaximized) {
+    store.layout.leftOpen = false
+    store.layout.rightOpen = false
+    store.layout.reportsOpen = false
+    store.layout.bottomOpen = false
+  } else {
+    store.layout.leftOpen = false
+    store.layout.bottomOpen = false
+    store.layout.rightOpen = !!store.layout.rightMaximized
+    store.layout.reportsOpen = !!store.layout.reportsMaximized
+  }
+  if (!store.layout._narrowPrev) {
+    store.layout._narrowPrev = { leftOpen: false, rightOpen: false, reportsOpen: false }
+  }
+  return true
 }
+export function setNarrow(_v) {
+  syncDeviceForm()
+}
+if (coarseQuery?.addEventListener) coarseQuery.addEventListener('change', () => syncDeviceForm())
+
 
 // ---- arquivos ----
 export function pickFile() {

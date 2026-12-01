@@ -29,7 +29,7 @@ import FigureViewer from './components/FigureViewer.vue'
 import {
   store, scene, canvasRef, startClient, send, ask, selectRobot, setCursor, runCode, stopCode, toggleSim, stepOnce, resetSim,
   saveNow, toggleTheme, toggleWindow, windows, clampWindow, setNarrow, openPanel, togglePanel, focusEditor, runDemo, pickFile, toast,
-  toggleRightMaximized, toggleReportsPanel, toggleReportsMaximized, editable,
+  toggleRightMaximized, toggleReportsPanel, toggleReportsMaximized, editable, closeSidePanels, addTab, openTab,
   addCapture, b64ToBlob, download,
 } from './state/store.js'
 import { t, fmtNum, fmtInt } from './i18n/index.js'
@@ -74,6 +74,29 @@ function captureSimulation() {
 
 function downloadFigure(f, i) {
   download(`${(f.name || 'figure' + i).replace(/[^\w-]+/g, '_')}.png`, b64ToBlob(f.png_b64, 'image/png'))
+}
+
+// Exemplo mínimo de matplotlib: transforma a primeira impressão de que "não
+// funcionou" em uma figura visível em um toque.
+const MPL_DEMO = `import matplotlib.pyplot as plt
+import numpy as np
+
+t = np.linspace(0, 2 * np.pi, 200)
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.plot(t, np.sin(t), label="sin(t)")
+ax.plot(t, np.cos(t), label="cos(t)")
+ax.set_title("hiveBr + matplotlib")
+ax.set_xlabel("t (rad)")
+ax.set_ylabel("amplitude")
+ax.grid(True)
+ax.legend()
+plt.show()
+`
+function openMatplotlibDemo() {
+  const existing = store.tabs.find((tab) => tab.name === 'matplotlib_demo.py')
+  if (existing) openTab(existing.id)
+  else addTab('matplotlib_demo.py', MPL_DEMO)
+  openPanel('right')
 }
 
 // ---- visualizador de figuras ----
@@ -141,6 +164,20 @@ function onKeyUp(e) {
   }
 }
 function onPointerDownAny() { if (spaceHeld) spaceUsed = true }
+// No celular a barra lateral oposta funciona como fechar a gaveta aberta.
+function railLeft() {
+  if (store.narrow && (store.layout.rightOpen || store.layout.reportsOpen)) closeSidePanels()
+  else openPanel('left')
+}
+function railRight() {
+  if (store.narrow && (store.layout.leftOpen || store.layout.reportsOpen)) closeSidePanels()
+  else openPanel('right')
+}
+// No estreito, o trilho de relatórios também fecha a gaveta do navegador.
+function railReports() {
+  if (store.narrow && (store.layout.leftOpen || store.layout.rightOpen)) closeSidePanels()
+  else toggleReportsPanel()
+}
 function onResize() {
   store.vw = window.innerWidth
   setNarrow(window.innerWidth < 1100)
@@ -189,14 +226,15 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 </script>
 
 <template>
-  <div class="shell" :class="{ narrow: store.narrow, rightMaximized: store.layout.rightMaximized, reportsMaximized: store.layout.reportsMaximized }">
+  <div class="shell" :class="{ narrow: store.narrow, phone: store.phone, rightMaximized: store.layout.rightMaximized, reportsMaximized: store.layout.reportsMaximized }">
     <MenuBar />
     <Toolbar />
     <main class="main">
+      <div v-if="store.narrow && (store.layout.leftOpen || store.layout.rightOpen || store.layout.reportsOpen)" class="scrim" aria-hidden="true" @click="closeSidePanels" />
       <!-- painel esquerdo -->
-      <aside v-if="store.layout.leftOpen && !store.layout.rightMaximized && !store.layout.reportsMaximized" class="side left" :style="{ width: effLeft + 'px' }"><Navigator /></aside>
+      <aside v-if="store.layout.leftOpen && !store.layout.rightMaximized && !store.layout.reportsMaximized" class="side left" :style="store.narrow ? undefined : { width: effLeft + 'px' }"><Navigator /></aside>
       <Splitter v-if="store.layout.leftOpen && !store.narrow && !store.layout.rightMaximized && !store.layout.reportsMaximized" axis="x" v-model:value="store.layout.leftW" :min="180" :max="maxLeft" :label="t('split.nav')" />
-      <button v-if="!store.layout.leftOpen" class="rail left" :aria-label="t('rail.open_nav')" :data-tip="t('nav.title')" data-tip-pos="start" @click="openPanel('left')"><Icon name="panelL" :size="16" /></button>
+      <button v-if="!store.layout.leftOpen" class="rail left" :aria-label="t('rail.open_nav')" :data-tip="t('nav.title')" data-tip-pos="start" @click="railLeft"><Icon name="panelL" :size="16" /></button>
 
       <!-- centro -->
       <section v-if="!store.layout.rightMaximized && !store.layout.reportsMaximized" class="center">
@@ -223,7 +261,8 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
               @add-recharge="(p) => send({ cmd: 'add_recharge', x: p.x, y: p.y })" @context="onContext" @select-robot="(p) => selectRobot(p.index)"
               @move-robot="onMove" @cursor="onCursor" />
             <div v-if="!store.hasRun && store.tool === 'select'" class="hint">
-              <p>{{ t('hint.press') }}<b>{{ t('run.run') }}</b> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>){{ t('hint.to_create') }}</p>
+              <p v-if="store.phone">{{ t('hint.touch') }}</p>
+              <p v-else>{{ t('hint.press') }}<b>{{ t('run.run') }}</b> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>){{ t('hint.to_create') }}</p>
               <p class="muted small">{{ t('hint.sub') }}</p>
               <button class="btn sm" @click="runDemo"><Icon name="demo" :size="14" />{{ t('hint.see_demo') }}</button>
             </div>
@@ -233,6 +272,7 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
               <Icon name="image" :size="28" />
               <h3>{{ t('plots.no_figs') }}</h3>
               <p>{{ t('plots.no_figs_a') }}<code class="mono">plt.show()</code>{{ t('plots.no_figs_b') }}</p>
+              <button class="btn sm" @click="openMatplotlibDemo"><Icon name="chart" :size="14" />{{ t('plots.test_mpl') }}</button>
             </div>
             <div v-else class="figs">
               <figure v-for="(f, i) in store.figures" :key="i" class="fig">
@@ -257,14 +297,28 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 
       <!-- painel direito - código -->
       <Splitter v-if="store.layout.rightOpen && !store.narrow && !store.layout.rightMaximized && !store.layout.reportsMaximized" axis="x" v-model:value="store.layout.rightW" invert :min="300" :max="maxSide" :label="t('split.code')" />
-      <aside v-if="store.layout.rightOpen" class="side right code" :style="{ width: store.layout.rightMaximized ? 'auto' : effRight + 'px' }"><EditorPanel /></aside>
-      <button v-if="!store.layout.rightOpen && !store.layout.rightMaximized" class="rail right" :aria-label="t('rail.open_code')" :data-tip="t('view.code') + ' (E)'" data-tip-pos="end" @click="openPanel('right')"><Icon name="panelR" :size="16" /></button>
+      <aside v-if="store.layout.rightOpen" class="side right code" :style="store.narrow || store.layout.rightMaximized ? undefined : { width: effRight + 'px' }"><EditorPanel /></aside>
+      <button v-if="!store.phone && !store.layout.rightOpen && !store.layout.rightMaximized && !(store.narrow && (store.layout.reportsOpen || store.layout.leftOpen))" class="rail right" :aria-label="t('rail.open_code')" :data-tip="t('view.code') + ' (E)'" data-tip-pos="end" @click="railRight"><Icon name="panelR" :size="16" /></button>
 
       <!-- painel direito - relatórios -->
       <Splitter v-if="store.layout.reportsOpen && !store.narrow && !store.layout.reportsMaximized && !store.layout.rightMaximized" axis="x" v-model:value="store.layout.reportsW" invert :min="300" :max="maxSide" :label="t('split.reports')" />
-      <aside v-if="store.layout.reportsOpen" class="side right reports" :style="{ width: store.layout.reportsMaximized ? 'auto' : effReports + 'px' }"><ReportsPanel /></aside>
-      <button v-if="!store.layout.reportsOpen && !store.layout.reportsMaximized" class="rail right" :aria-label="t('report.section')" :data-tip="t('report.section')" data-tip-pos="end" @click="toggleReportsPanel"><Icon name="file" :size="16" /></button>
+      <aside v-if="store.layout.reportsOpen" class="side right reports" :style="store.narrow || store.layout.reportsMaximized ? undefined : { width: effReports + 'px' }"><ReportsPanel /></aside>
+      <button v-if="!store.layout.reportsOpen && !store.layout.reportsMaximized && !(store.narrow && store.layout.rightOpen)" class="rail right" :aria-label="t('report.section')" :data-tip="t('report.section')" data-tip-pos="end" @click="railReports"><Icon name="file" :size="16" /></button>
     </main>
+    <nav v-if="store.phone" class="touchbar" :aria-label="t('touch.aria')">
+      <button class="tb-btn tb-run" :class="{ go: store.run.state === 'idle', stop: store.run.state !== 'idle' }"
+        :disabled="store.run.state !== 'idle' && store.run.state !== 'running'" @click="store.run.state === 'idle' ? runCode() : stopCode()">
+        <Icon :name="store.run.state === 'idle' ? 'play' : 'stop'" :size="17" />
+        <span>{{ store.run.state === 'idle' ? t('run.run') : t('sim.stop') }}</span>
+      </button>
+      <button class="tb-btn" :disabled="store.run.state === 'idle'" @click="toggleSim">
+        <Icon :name="store.stats.running ? 'pause' : 'play'" :size="17" />
+        <span>{{ store.stats.running ? t('sim.pause') : t('sim.start_short') }}</span>
+      </button>
+      <button class="tb-btn" @click="cv?.fit()"><Icon name="fit" :size="17" /><span>{{ t('view.fit') }}</span></button>
+      <button class="tb-btn" :class="{ on: store.layout.rightOpen }" @click="store.layout.rightOpen ? closeSidePanels() : openPanel('right')"><Icon name="code" :size="17" /><span>{{ t('view.code') }}</span></button>
+      <button class="tb-btn" :class="{ on: store.layout.bottomOpen }" @click="store.layout.bottomOpen ? (store.layout.bottomOpen = false) : openPanel('bottom', 'console')"><Icon name="terminal" :size="17" /><span>{{ t('dock.console') }}</span></button>
+    </nav>
     <StatusBar />
 
     <ParametersWindow v-if="windows.params.open" /><PlotsWindow v-if="windows.plots.open" /><MapWindow v-if="windows.map.open" /><RobotsWindow v-if="windows.robots.open" />
@@ -284,18 +338,20 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 </template>
 
 <style scoped>
-.shell { position: fixed; inset: 0; display: grid; grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--status-h); background: var(--bg); }
+.shell { position: fixed; inset: 0; display: grid; grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--status-h); background: var(--bg); padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+.shell.phone { grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--touchbar-h) var(--status-h); }
 .main { position: relative; display: flex; min-height: 0; min-width: 0; }
 .side { flex: none; min-width: 0; min-height: 0; }
 .rail { flex: none; width: var(--rail-w); background: var(--surface); border: none; color: var(--text-muted); display: grid; place-items: start center; padding-top: 10px; }
 .rail.left { border-right: 1px solid var(--border); } .rail.right { border-left: 1px solid var(--border); }
 .rail:hover { color: var(--accent); background: var(--surface-3); }
-.narrow .side { position: absolute; top: 0; bottom: 0; z-index: var(--z-panel); max-width: 92vw; box-shadow: var(--shadow); }
-.narrow .side.left { left: var(--rail-w); } .narrow .side.right { right: var(--rail-w); }
+.narrow .side { position: absolute; top: 0; bottom: 0; z-index: var(--z-panel); width: auto; max-width: none; box-shadow: var(--shadow); background: var(--surface); }
+.narrow .side.left { left: 0; right: var(--rail-w); } .narrow .side.right { left: var(--rail-w); right: 0; }
 .narrow .rail { z-index: var(--z-panel); }
 .narrow .rail.left { order: -1; }
 .rail.right { order: 1; }
 .rail.right:last-of-type { order: 2; }
+.scrim { position: absolute; inset: 0; z-index: calc(var(--z-panel) - 1); background: rgba(15, 23, 42, .38); }
 .center { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 10px 10px; }
 .rightMaximized .center { display: none; }
 .rightMaximized .side.left { display: none; }
@@ -339,4 +395,19 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 .fig-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fig-actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 .bottom { flex: none; min-height: 0; margin-top: 9px; }
+
+/* barra de ações fixa do celular */
+.touchbar { display: flex; align-items: stretch; gap: 2px; height: var(--touchbar-h); padding: 0 var(--sp-2); background: var(--surface); border-top: 1px solid var(--border); }
+.tb-btn {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: none; border-radius: var(--radius-sm); background: none; color: var(--text-muted); font-size: var(--fs-2xs); line-height: 1.1;
+}
+.tb-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-btn:disabled { opacity: .4; }
+.tb-btn.go { color: var(--ok); font-weight: 600; }
+.tb-btn.stop { color: var(--danger); font-weight: 600; }
+.tb-btn.on { color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 700px) {
+  .hint { padding: 12px var(--sp-5); max-width: 94%; }
+}
 </style>

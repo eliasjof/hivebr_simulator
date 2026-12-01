@@ -1,0 +1,20 @@
+{
+  "name": "hiveBr Web Studio",
+  "short_name": "hiveBr",
+  "description": "Simulador hiveBr no navegador: Python, robôs móveis e aprendizado.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "hivebr-logo.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
