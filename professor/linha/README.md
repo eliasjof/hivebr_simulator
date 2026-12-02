@@ -10,6 +10,7 @@ aqui aparece para o aluno.
 | --- | --- |
 | `linha_bangbang_resolvido.py` | Solução da atividade `linha-bangbang`: controle liga-desliga com `LIMIAR`, `OMEGA` e recuperação pelo último erro. |
 | `linha_proporcional_resolvido.py` | Solução da atividade `linha-proporcional`: `omega = KP * erro` e redução da velocidade em desvios grandes. |
+| `linha_rodas_resolvido.py` | Solução da atividade `linha-rodas`: velocidades da roda esquerda e da direita, no estilo de um sketch Arduino, convertidas para `(v, omega)`. |
 | `faixa_adaptativa_resolvido.py` | Solução da atividade `faixa-adaptativa`: velocidade `BASE * (1 - 0.35 * |erro|)` com piso em `VELOCIDADE_MINIMA` e correção proporcional. |
 | `linha_pid_resolvido.py` | Solução da atividade `linha-pid`: classe `ControladorPID` com integral saturado e derivada. |
 | `seguidor_de_linha_resolvido.py` | Referência da atividade `volta-completa`: PID completo com recuperação quando a linha é perdida. |
@@ -31,6 +32,7 @@ total. Os demais scripts seguem o mesmo padrão:
 
 ```bash
 PYTHONPATH=src python professor/linha/linha_proporcional_resolvido.py
+PYTHONPATH=src python professor/linha/linha_rodas_resolvido.py
 PYTHONPATH=src python professor/linha/faixa_adaptativa_resolvido.py
 PYTHONPATH=src python professor/linha/linha_pid_resolvido.py
 PYTHONPATH=src python professor/linha/seguidor_de_linha_resolvido.py
@@ -57,6 +59,15 @@ execução, sempre com a mesma semente (`seed=7`) para comparar as estratégias.
   omega = KP * erro
   v = BASE * max(0.35, 1.0 - 0.5 * abs(erro))
   ```
+- **`linha-rodas`**
+  ```python
+  correcao = GANHO_RODA * erro
+  velocidade_esquerda = VELOCIDADE - correcao
+  velocidade_direita = VELOCIDADE + correcao
+  return acionar_rodas(robot, velocidade_esquerda, velocidade_direita)
+  ```
+  A função `acionar_rodas` faz a ponte com o simulador:
+  `v = (v_esq + v_dir) / 2` e `omega = (v_dir - v_esq) / bitola`.
 - **`faixa-adaptativa`**
   ```python
   def velocidade_adaptativa(erro):

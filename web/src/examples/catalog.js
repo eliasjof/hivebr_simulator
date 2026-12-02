@@ -170,6 +170,11 @@ const ENTRIES = [
     en: { filename: 'line_bangbang.py', title: 'Bang-bang line follower', description: 'Activity: complete the on-off control (if/elif/else with LIMIAR) and make the robot finish one lap.', tags: ['line', 'bang-bang', 'activity'], robots: '1 line follower' },
   },
   {
+    id: 'linha_rodas', file: 'linha_rodas.py', group: 'tutorial', category: 'linha', level: 6, order: 45,
+    pt: { title: 'Seguidor com velocidades das rodas', description: 'Atividade: calcule a velocidade da roda esquerda e da direita, como em um Arduino, e complete uma volta.', tags: ['linha', 'rodas', 'Arduino', 'atividade'], robots: '1 seguidor de linha' },
+    en: { filename: 'line_wheels.py', title: 'Line follower with wheel speeds', description: 'Activity: compute the left and right wheel speeds, like Arduino code, and finish one lap.', tags: ['line', 'wheels', 'Arduino', 'activity'], robots: '1 line follower' },
+  },
+  {
     id: 'linha_proporcional', file: 'linha_proporcional.py', group: 'tutorial', category: 'linha', level: 6, order: 50,
     pt: { title: 'Seguidor de linha proporcional', description: 'Atividade: implemente omega = KP·erro e complete uma volta com erro pequeno.', tags: ['linha', 'proporcional', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_proportional.py', title: 'Proportional line follower', description: 'Activity: implement omega = KP*error and finish a lap with a small error.', tags: ['line', 'proportional', 'activity'], robots: '1 line follower' },
