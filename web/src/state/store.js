@@ -241,6 +241,8 @@ export const store = reactive({
   reports,
   openReportIds,
   activeReportId: null,
+  // last caret position in the report editor; captures are inserted there
+  reportCursor: { reportId: null, start: 0, end: 0, seq: 0 },
   // captures
   captures,
   // UI
@@ -752,15 +754,47 @@ export function getCaptureDataUrl(id) {
 export function getCapture(id) {
   return captures.find(c => c.id === id)
 }
+// Guarda a posição do cursor do editor de relatórios. A inserção de capturas
+// usa essa posição para não jogar a imagem sempre no fim do texto.
+export function setReportCursor(reportId, start, end = start) {
+  const s = Math.max(0, Number(start) || 0)
+  const e = Math.max(s, Number(end) || s)
+  store.reportCursor.reportId = reportId || null
+  store.reportCursor.start = s
+  store.reportCursor.end = e
+}
+
 // Insere uma captura no relatório ativo (ou cria um relatório se não houver
-// nenhum aberto). O painel de relatórios resolve o esquema `capture:<id>`.
+// nenhum aberto), na posição do cursor quando ela pertence a esse relatório.
+// O painel de relatórios resolve o esquema `capture:<id>`.
 export function insertCaptureIntoReport(capture, alt = null) {
   if (!capture) return null
   let report = reports.find((r) => r.id === store.activeReportId)
   if (!report) report = createReport()
   const label = String(alt || capture.name || '').replace(/[[\]]/g, '').trim() || capture.name
-  report.content = `${report.content || ''}\n\n![${label}](capture:${capture.id})\n`
+  const markdown = `![${label}](capture:${capture.id})`
+  const content = String(report.content || '')
+  const cursor = store.reportCursor
+  let start = content.length
+  let end = content.length
+  if (cursor && cursor.reportId === report.id) {
+    start = Math.min(Math.max(0, cursor.start), content.length)
+    end = Math.min(Math.max(start, cursor.end), content.length)
+  }
+  const before = content.slice(0, start)
+  const after = content.slice(end)
+  // Keep the image as its own Markdown block without breaking the text that
+  // surrounds the caret.
+  const lead = !before ? '' : before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+  const tail = !after ? '\n' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n'
+  const inserted = `${lead}${markdown}${tail}`
+  report.content = before + inserted + after
   report.modified = Date.now()
+  const pos = before.length + inserted.length
+  store.reportCursor.reportId = report.id
+  store.reportCursor.start = pos
+  store.reportCursor.end = pos
+  store.reportCursor.seq += 1
   openReport(report.id)
   return report
 }

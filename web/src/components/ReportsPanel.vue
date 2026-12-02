@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { marked } from 'marked'
 import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
@@ -8,7 +8,7 @@ import ReportActionsModal from './ReportActionsModal.vue'
 // Inlined at build time so the logo also shows in exported HTML/PDF files,
 // which are opened outside the app and cannot resolve app asset paths.
 import ifmgLogo from '../assets/ifmg-simples.png?inline'
-import { store, toggleReportsPanel, toggleReportsMaximized, toggleReportTemplateModal, addCapture, captures, getCapture, openReport, deleteReport as deleteReportStore, download, toast } from '../state/store.js'
+import { store, toggleReportsPanel, toggleReportsMaximized, toggleReportTemplateModal, addCapture, captures, getCapture, openReport, insertCaptureIntoReport, setReportCursor, deleteReport as deleteReportStore, download, toast } from '../state/store.js'
 import { t } from '../i18n/index.js'
 import { IFMG_HEADER } from '../learning/report.js'
 
@@ -33,11 +33,26 @@ function openCapturesModal() {
   showCapturesModal.value = true
 }
 
+const editorRef = ref(null)
+
+function syncCursor() {
+  const el = editorRef.value
+  if (!el || !activeReport.value) return
+  setReportCursor(activeReport.value.id, el.selectionStart, el.selectionEnd)
+}
+
+function restoreCursor() {
+  const el = editorRef.value
+  const cursor = store.reportCursor
+  if (!el || !activeReport.value || cursor.reportId !== activeReport.value.id) return
+  el.focus()
+  el.setSelectionRange(cursor.start, cursor.end)
+  syncCursor()
+}
+
 function insertCapture(capture) {
-  // Use custom URI scheme for short markdown URLs
-  const markdown = `![${capture.name}](capture:${capture.id})`
-  const cursorPos = localContent.value.length
-  localContent.value = localContent.value.slice(0, cursorPos) + markdown + localContent.value.slice(cursorPos)
+  // The store inserts at the last caret position tracked for this report.
+  insertCaptureIntoReport(capture)
   showCapturesModal.value = false
 }
 
@@ -745,6 +760,9 @@ function normalizeIfmgReports() {
 onMounted(() => {
   normalizeIfmgReports()
   if (activeReport.value) localContent.value = activeReport.value.content
+  if (activeReport.value && store.reportCursor.reportId === activeReport.value.id) {
+    nextTick(restoreCursor)
+  }
   window.addEventListener('pointermove', onSplitDrag)
   window.addEventListener('pointerup', stopDrag)
   window.addEventListener('pointercancel', stopDrag)
@@ -758,7 +776,15 @@ onBeforeUnmount(() => {
 })
 
 watch(() => activeReport.value?.content, (v) => { if (v !== undefined) localContent.value = v }, { immediate: true })
-watch(() => store.activeReportId, () => { if (activeReport.value) localContent.value = activeReport.value.content })
+watch(() => store.activeReportId, () => {
+  if (!activeReport.value) return
+  localContent.value = activeReport.value.content
+  setReportCursor(activeReport.value.id, activeReport.value.content.length)
+})
+watch(() => store.reportCursor.seq, async () => {
+  await nextTick()
+  restoreCursor()
+})
 watch(localContent, (v) => { if (activeReport.value) updateContent(v) })
 
 const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
@@ -830,11 +856,17 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
             <span class="muted mono">{{ activeReport.name }}</span>
           </div>
           <textarea
+            ref="editorRef"
             v-model="localContent"
             class="md-editor"
             :placeholder="isEditing ? 'Write Markdown...' : ''"
             spellcheck="false"
             aria-label="Markdown editor"
+            @select="syncCursor"
+            @click="syncCursor"
+            @keyup="syncCursor"
+            @input="syncCursor"
+            @focus="syncCursor"
           />
         </div>
         <div v-if="!store.phone" class="split-handle" @pointerdown="startDrag" :style="{ left: splitRatio + '%' }" aria-label="Resize panes" role="slider" aria-valuemin="20" aria-valuemax="80" :aria-valuenow="Math.round(splitRatio)" tabindex="0">

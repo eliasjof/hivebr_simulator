@@ -6,7 +6,8 @@ import ScriptActionsModal from './ScriptActionsModal.vue'
 import ReportActionsModal from './ReportActionsModal.vue'
 import {
   store, scene, files, selectRobot, readClientFile, download, toast, toggleWindow, openWindow,
-  openReport, toggleReportTemplateModal, deleteCapture, renameCapture, openTab, togglePanel,
+  openReport, toggleReportTemplateModal, deleteCapture, renameCapture, insertCaptureIntoReport,
+  openTab, togglePanel,
 } from '../state/store.js'
 import { t, fmtNum, fmtInt } from '../i18n/index.js'
 
@@ -34,15 +35,8 @@ function openReportActions(r) { reportAction.value = r }
 function closeReportActions() { reportAction.value = null }
 function insertCapture(c) {
   // URI curta no markdown; resolvida na pré-visualização/exportação.
-  const markdown = `![${c.name}](capture:${c.id})`
-  if (store.activeReportId) {
-    const report = store.reports.find(r => r.id === store.activeReportId)
-    if (report) {
-      report.content += `\n${markdown}\n`
-      report.modified = Date.now()
-    }
-  }
-  toast(t('toast.capture_inserted', { name: c.name }))
+  // A inserção respeita o cursor do editor de relatórios.
+  if (insertCaptureIntoReport(c)) toast(t('toast.capture_inserted', { name: c.name }))
 }
 
 // ---- visualização/renomeação/exclusão de capturas ----

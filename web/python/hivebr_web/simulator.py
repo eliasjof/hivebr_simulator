@@ -85,6 +85,10 @@ class BrowserSimulator(_Base):
             self.running_simulation = True
         # User edits made while idle are merged on top of every new scene.
         edits.apply(self)
+        # The script body runs after this constructor and may install its own
+        # track/pose. Apply the user's choices one more time before the first
+        # frame of the run (see `_apply_user_edits`).
+        self._edits_reapplied = False
         self._post_scene()
         self._emit()
 
@@ -168,8 +172,18 @@ class BrowserSimulator(_Base):
                 break
             commands.dispatch(self, raw)
 
+    def _apply_user_edits(self):
+        """Re-apply explicit user choices after the script body has run."""
+        if not self._edits_reapplied:
+            edits.apply(self)
+            self._edits_reapplied = True
+
     # ------------------------------------------------------------ loop ----
     def run(self):
+        # The script may have positioned robots or replaced the map after the
+        # constructor. Make the user's drawn/loaded track and start pose win
+        # before the first frame, not only after the first physics tick.
+        self._apply_user_edits()
         self._dirty = True
         # The script may position the robots after building the simulator
         # (config poses, set_initial_pose, reset). The first run frame is the
@@ -229,6 +243,10 @@ class BrowserSimulator(_Base):
 
     def physics_step(self):
         """One physics tick, regardless of the running flag (used by step_once)."""
+        if self.step_count == 0:
+            # Templates that drive the loop with `while sim.running: sim.step()`
+            # never call `run()`; cover them here as well.
+            self._apply_user_edits()
         prev = self.running_simulation
         self.running_simulation = True
         try:
@@ -243,6 +261,7 @@ class BrowserSimulator(_Base):
         super().reset()
         self.step_count = 0
         self._next_tick = None
+        self._edits_reapplied = False
         self.frames.bump_path()
         self._dirty = True
 
