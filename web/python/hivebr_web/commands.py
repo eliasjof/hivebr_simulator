@@ -83,6 +83,10 @@ def _record_single(sim, name, msg, result):
         _record_param(sim, msg.get("name"))
     elif name == "load_map" and result:
         st.record_map(result["kind"], result["path"], result["res"])
+        pose = result.get("start_pose")
+        if pose:
+            for index in range(len(sim.robots)):
+                st.record_pose(index, pose[0], pose[1], pose[2])
     elif name == "clear_map":
         st.record_clear_map()
     elif name == "track_apply" and result:
@@ -281,6 +285,71 @@ def _toggle_times(sim, msg): sim.config["show_times"] = not sim.config.get("show
 
 
 # ------------------------------------------------------------------ maps ----
+def _png_text(path):
+    """Read PNG tEXt chunks (our track exports store scale/pose there)."""
+    try:
+        from PIL import Image
+
+        with Image.open(path) as img:
+            return {str(k): v for k, v in (img.info or {}).items()}
+    except Exception:
+        return {}
+
+
+def _meta_resolution(meta) -> float | None:
+    try:
+        value = float(meta.get("hivebr_resolution"))
+    except (TypeError, ValueError):
+        return None
+    return value if np.isfinite(value) and value > 0 else None
+
+
+def _meta_pose(meta):
+    raw = meta.get("hivebr_start_pose")
+    if not raw:
+        return None
+    try:
+        values = json.loads(raw) if isinstance(raw, str) else raw
+        x, y, theta = (float(v) for v in values[:3])
+    except (TypeError, ValueError):
+        return None
+    if not all(np.isfinite(v) for v in (x, y, theta)):
+        return None
+    return (x, y, theta)
+
+
+def _png_info(resolution=None, pose=None):
+    from PIL import PngImagePlugin
+
+    info = PngImagePlugin.PngInfo()
+    info.add_text("hivebr_kind", "line")
+    if resolution:
+        info.add_text("hivebr_resolution", f"{float(resolution):.12g}")
+    if pose:
+        info.add_text("hivebr_start_pose", json.dumps([float(v) for v in pose]))
+    return info
+
+
+def _write_track_png(image, target, resolution=None, pose=None):
+    """Save a track image with the metadata needed to reload it in place."""
+    image.save(target, "PNG", pnginfo=_png_info(resolution, pose))
+
+
+def _place_robots(sim, pose) -> None:
+    x, y, theta = pose
+    for robot in sim.robots:
+        if hasattr(robot, "set_initial_pose"):
+            robot.set_initial_pose(x, y, theta)
+        else:
+            robot.x, robot.y, robot.theta = x, y, theta
+        if hasattr(robot, "reset"):
+            robot.reset()
+        if hasattr(robot, "clear_path"):
+            robot.clear_path()
+    if getattr(sim, "frames", None) is not None:
+        sim.frames.bump_path()
+
+
 def _load_map(sim, msg):
     name = os.path.basename(str(msg.get("name") or "map.png"))
     if os.path.splitext(name)[1].lower() not in (".png", ".jpg", ".jpeg"):
@@ -291,16 +360,33 @@ def _load_map(sim, msg):
     with open(path, "wb") as f:
         f.write(base64.b64decode(msg["b64"]))
     res = _num(msg, "resolution", 0.1)
-    if res <= 0:
-        raise ValueError("resolution must be positive")
     kind = str(msg.get("kind") or "occupancy").lower()
     if kind not in ("occupancy", "line"):
         raise ValueError("kind must be 'occupancy' or 'line'")
+
+    meta = _png_text(path)
+    # A PNG exported by "Save track" carries the real scale. The UI resolution
+    # is only a fallback: it defaults to a different value than the drawn track.
+    res = _meta_resolution(meta) or res
+    if res <= 0:
+        raise ValueError("resolution must be positive")
+
+    result = {"kind": kind, "path": path, "res": res}
     try:
         world_cfg = sim.config.setdefault("world", {})
         if kind == "line":
             sim.world.load_line_map(path, res)
             world_cfg["line_map_image"] = path
+            pose = _meta_pose(meta)
+            if pose is None:
+                near = None
+                if sim.robots:
+                    near = (sim.robots[0].x, sim.robots[0].y)
+                pose = sim.world.line_map.start_pose(near=near)
+            if pose is not None:
+                _place_robots(sim, pose)
+                sim.track_editor.start_pose = pose
+                result["start_pose"] = [float(v) for v in pose]
         else:
             sim.world.load_map(path, res)
             sim.grid_map = sim.world.grid_map
@@ -311,7 +397,7 @@ def _load_map(sim, msg):
         return None
     host.notice("info", f"{'Line track' if kind == 'line' else 'Map'} loaded: {name} (res {res} m/px)",
                 "line_track_loaded" if kind == "line" else "map_loaded", name=name, res=res)
-    return {"kind": kind, "path": path, "res": res}
+    return result
 
 
 def _clear_map(sim, msg):
@@ -386,12 +472,27 @@ def _track_apply(sim, msg):
         default_width=line_width,
     )
     sim.apply_track()  # same as the desktop "Apply Track" button
+
+    # Keep the stroke start (where the user began drawing) but take the angle
+    # from the rasterized line. The first two stroke samples can be too close
+    # together, which made the robot start slightly off-tangent.
+    pose = sim.track_editor.start_pose
+    line_map = getattr(sim.world, "line_map", None)
+    if pose is not None and line_map is not None:
+        theta = line_map.tangent(pose[0], pose[1])
+        if theta is not None:
+            pose = (pose[0], pose[1], theta)
+            sim.track_editor.start_pose = pose
+            _place_robots(sim, pose)
+
     # apply_track clears each robot's path; bump the epoch so the browser also
     # drops the trail it has already drawn instead of joining old and new poses.
     if getattr(sim, "frames", None) is not None:
         sim.frames.bump_path()
     path = sim.config.get("world", {}).get("drawn_line_map_image", "config/line_drawn.png")
-    sim._track_gray.save(path)
+    if sim._track_gray is not None:
+        resolution = line_map.resolution if line_map is not None else sim.track_editor.resolution
+        _write_track_png(sim._track_gray, path, resolution, pose)
     return {"strokes": strokes, "line_width": line_width, "path": path}
 
 
@@ -418,9 +519,18 @@ def _track_export(sim, msg):
         return
     from PIL import Image
     import io
-    img = Image.fromarray(lm.to_gray(), "L") if lm is not None else sim._track_gray
+
+    if lm is not None:
+        img = Image.fromarray(lm.to_gray(), "L")
+        resolution = lm.resolution
+    else:
+        img = sim._track_gray
+        resolution = getattr(sim.track_editor, "resolution", None)
+    pose = getattr(sim.track_editor, "start_pose", None)
+    if pose is None and lm is not None:
+        pose = lm.start_pose()
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    _write_track_png(img, buf, resolution, pose)
     _send_file("track.png", "image/png", buf.getvalue())
 
 

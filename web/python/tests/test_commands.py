@@ -249,6 +249,7 @@ def test_track_commands():
         check(lm.sample(3.0, 3.0) > 0.5 and lm.sample(3.0, 8.0) < 0.1, "stroke not rasterized in the right place")
         r = sim.robots[0]
         check(abs(r.x - 2.0) < 1e-6 and abs(r.y - 3.0) < 1e-6, "robot not placed on track start")
+        check(abs(r.theta) < 0.1, f"robot not tangent to the track: {r.theta}")
         check((e.root / "config" / "line_drawn.png").exists())
         f = frame(e, sim)
         lmi = e.host.of("scene")[-1]["lineMap"]
@@ -288,6 +289,42 @@ def test_track_apply_replaces_and_respects_width():
         check(abs(r.x - 3.0) < 1e-6 and abs(r.y - 6.0) < 1e-6, "robot not placed on the first stroke")
         cmd(sim, cmd="track_clear")
         check(sim.world.line_map is None and sim.config["world"]["line_map_image"] == "")
+        check(not e.host.notices("warn"), e.host.notices())
+
+
+def test_track_export_roundtrip_restores_resolution_and_pose():
+    from PIL import Image
+    from hivebr_web import edits
+
+    with env() as e:
+        sim = make_sim(e, robots=1)
+        cmd(sim, cmd="track_apply",
+            strokes=[{"points": [[2.0, 3.0], [8.0, 3.0]], "width": 0.2}])
+        lm = sim.world.line_map
+        pose = (sim.robots[0].x, sim.robots[0].y, sim.robots[0].theta)
+        cmd(sim, cmd="track_export")
+        fm = e.host.of("file")[-1]
+        raw = base64.b64decode(fm["b64"])
+        info = Image.open(io.BytesIO(raw)).info
+        check(info.get("hivebr_kind") == "line", info)
+        check(abs(float(info["hivebr_resolution"]) - lm.resolution) < 1e-9, info)
+        check("hivebr_start_pose" in info, info)
+
+        # Load in a fresh simulator with a deliberately wrong UI resolution.
+        edits.reset()
+        other = make_sim(e, robots=1)
+        cmd(other, cmd="load_map", name="track.png", b64=fm["b64"],
+            resolution=0.5, kind="line")
+        loaded = other.world.line_map
+        check(loaded is not None, e.host.notices())
+        check(abs(loaded.resolution - lm.resolution) < 1e-9, loaded.resolution)
+        check(abs(loaded.width_m - lm.width_m) < 1e-9 and
+              abs(loaded.height_m - lm.height_m) < 1e-9, "track scale changed")
+        check(loaded.sample(5.0, 3.0) > 0.5, "track not sampled at the same place")
+        robot = other.robots[0]
+        check(abs(robot.x - pose[0]) < 1e-6 and abs(robot.y - pose[1]) < 1e-6,
+              (robot.x, robot.y, pose))
+        check(abs(robot.theta - pose[2]) < 1e-6, (robot.theta, pose))
         check(not e.host.notices("warn"), e.host.notices())
 
 

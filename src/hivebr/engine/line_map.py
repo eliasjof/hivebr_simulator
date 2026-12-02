@@ -94,6 +94,77 @@ class LineTrackMap:
     def is_on_line(self, x: float, y: float, threshold: float = 0.5) -> bool:
         return self.sample(x, y) >= threshold
 
+    def tangent(self, x: float, y: float, threshold: float = 0.5,
+                radius_m: float = 0.08, points=None):
+        """Ângulo local da linha no ponto mais escuro próximo de ``(x, y)``.
+
+        Usa PCA sobre os pixels escuros dentro de uma pequena janela para
+        estimar a tangente mesmo quando o traço tem ruído. Retorna ``None`` se
+        não houver pixels suficientes para uma estimativa confiável.
+        """
+        if points is None:
+            points = np.argwhere(self.darkness >= float(threshold))
+        if points.size == 0:
+            return None
+
+        cols = (points[:, 1] + 0.5) * self.resolution
+        rows = (points[:, 0] + 0.5) * self.resolution
+        nearest = int(np.argmin((cols - float(x)) ** 2 + (rows - float(y)) ** 2))
+        row, col = int(points[nearest, 0]), int(points[nearest, 1])
+        cx = (col + 0.5) * self.resolution
+        cy = (row + 0.5) * self.resolution
+
+        radius = max(4, min(40, int(round(radius_m / self.resolution))))
+        y0, y1 = max(0, row - radius), min(self.height, row + radius + 1)
+        x0, x1 = max(0, col - radius), min(self.width, col + radius + 1)
+        window = self.darkness[y0:y1, x0:x1] >= float(threshold)
+        wy, wx = np.nonzero(window)
+        if wx.size < 3:
+            return None
+
+        dx = (x0 + wx + 0.5) * self.resolution - cx
+        dy = (y0 + wy + 0.5) * self.resolution - cy
+        cov = np.cov(np.vstack([dx, dy]))
+        try:
+            _, vectors = np.linalg.eigh(cov)
+        except np.linalg.LinAlgError:  # pragma: no cover - degenerate window
+            return None
+        vx, vy = vectors[:, -1]
+
+        # PCA gives an axis, not a direction. Point it toward the longer side
+        # of the local window: at an open track end this drives into the track.
+        proj = dx * vx + dy * vy
+        if abs(float(proj.min())) > abs(float(proj.max())):
+            vx, vy = -vx, -vy
+        return float(np.arctan2(vy, vx))
+
+    def start_pose(self, near=None, threshold: float = 0.5,
+                   radius_m: float = 0.08):
+        """Pose ``(x, y, theta)`` sobre a linha, com o robô tangente a ela.
+
+        ``near`` escolhe o pixel escuro mais próximo (normalmente a pose atual
+        do robô); sem ele, usa o primeiro pixel escuro na ordem da imagem.
+        """
+        points = np.argwhere(self.darkness >= float(threshold))
+        if points.size == 0:
+            return None
+
+        if near is not None:
+            cols = (points[:, 1] + 0.5) * self.resolution
+            rows = (points[:, 0] + 0.5) * self.resolution
+            index = int(np.argmin(
+                (cols - float(near[0])) ** 2 + (rows - float(near[1])) ** 2
+            ))
+        else:
+            index = 0
+
+        row, col = int(points[index, 0]), int(points[index, 1])
+        x = (col + 0.5) * self.resolution
+        y = (row + 0.5) * self.resolution
+        theta = self.tangent(x, y, threshold=threshold, radius_m=radius_m,
+                             points=points)
+        return (float(x), float(y), float(theta if theta is not None else 0.0))
+
     def draw(self, screen: pygame.Surface, camera):
         """Desenha a imagem da pista no mundo (fundo da arena)."""
         width_px = int(self.width_m * camera.scale)

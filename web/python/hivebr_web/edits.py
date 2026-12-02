@@ -296,7 +296,10 @@ def _apply_track(sim, st: EditState) -> None:
         "drawn_line_map_image", "config/line_drawn.png"
     )
     if sim._track_gray is not None:
-        sim._track_gray.save(path)
+        line_map = getattr(sim.world, "line_map", None)
+        resolution = line_map.resolution if line_map is not None else sim.track_editor.resolution
+        pose = st.poses.get(0) or sim.track_editor.start_pose
+        commands._write_track_png(sim._track_gray, path, resolution, pose)
 
 
 def _apply_poses(sim, st: EditState) -> None:
@@ -310,6 +313,9 @@ def _apply_poses(sim, st: EditState) -> None:
             body.x, body.y, body.theta = pose
         if hasattr(body, "clear_path"):
             body.clear_path()
+        if robot == 0 and getattr(sim, "track_editor", None) is not None:
+            # Keep the exported/loaded track aligned with the robot's start.
+            sim.track_editor.start_pose = (pose[0], pose[1], pose[2])
 
 
 def _apply_params(sim, st: EditState) -> None:

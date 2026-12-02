@@ -138,6 +138,31 @@ def test_map_and_track_edits_persist():
         check(not e.host.notices("warn"), e.host.notices())
 
 
+def test_user_track_and_pose_win_over_script_setup_on_first_step():
+    code = '''
+from hivebr.engine import Simulator, load_config
+cfg = load_config("config/default.yaml")
+cfg["lidar"]["enabled"] = False
+sim = Simulator(config=cfg, controller=lambda *a, **k: {"v": 0.0, "omega": 0.0})
+sim.robot.set_initial_pose(7.0, 8.0, 1.0)
+sim.world.line_map = None
+sim.running_simulation = True
+sim.step()
+'''
+    with env() as e:
+        edit(e, cmd="track_apply", strokes=[[[2.0, 3.0], [6.0, 3.0]]], line_width=0.1)
+        r = e.run(code)
+        check(r["ok"], r)
+        from hivebr_web import simulator
+        sim = simulator.editor()
+        check(sim is not None and sim.step_count == 1)
+        check(sim.world.line_map is not None, "drawn track was lost")
+        check(sim.world.line_map.sample(4.0, 3.0) > 0.5, "drawn track missing")
+        check(abs(sim.robots[0].x - 2.0) < 1e-6 and
+              abs(sim.robots[0].y - 3.0) < 1e-6,
+              (sim.robots[0].x, sim.robots[0].y))
+
+
 def test_reset_config_forgets_recorded_parameters():
     import shutil
     with env() as e:
