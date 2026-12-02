@@ -33,8 +33,14 @@ def generate_random_track(
     resolution: float = 0.005,
     line_width_m: float = 0.02,
     seed: int = 7,
+    max_amplitude: float = 0.18,
 ):
-    """Cria uma pista fechada aleatória e a desenha como linha preta."""
+    """Cria uma pista fechada aleatória e a desenha como linha preta.
+
+    ``max_amplitude`` controla o quanto a elipse é perturbada. O padrão
+    (``0.18``) gera uma pista mais fechada; as atividades de seguidor de linha
+    usam ``0.08`` para uma pista suave.
+    """
     rng = np.random.default_rng(seed)
     width_px = int(round(width_m / resolution))
     height_px = int(round(height_m / resolution))
@@ -42,7 +48,7 @@ def generate_random_track(
     t = np.linspace(0.0, 2.0 * np.pi, 2000, endpoint=False)
     radius = np.ones_like(t)
     for k in (2, 3, 4):
-        amplitude = rng.uniform(0.03, 0.18) / k
+        amplitude = rng.uniform(0.03, max_amplitude) / k
         phase = rng.uniform(0.0, 2.0 * np.pi)
         radius += amplitude * np.cos(k * t + phase)
     radius = np.clip(radius, 0.75, 1.05)
@@ -180,6 +186,34 @@ class LineFollowerRobot(DifferentialRobot):
     def set_initial_pose(self, x, y, theta=0.0):
         super().set_initial_pose(x, y, theta)
         self.reset_laps()
+
+    @staticmethod
+    def generate_track(
+        path: Path = Path("config") / "line_track.png",
+        width_m: float = 4.0,
+        height_m: float = 3.0,
+        resolution: float = 0.005,
+        line_width_m: float = 0.02,
+        seed: int = 7,
+        max_amplitude: float = 0.08,
+    ):
+        """Gera a pista fechada e devolve os pontos do centro da linha.
+
+        Atalho para :func:`generate_random_track`, para que as atividades não
+        repitam o desenho da pista em cada script.
+        """
+        return generate_random_track(
+            path, width_m, height_m, resolution, line_width_m, seed, max_amplitude
+        )
+
+    def set_pose_on_track(self, points, index: int = 0, lookahead: int = 12):
+        """Posiciona o robô sobre a pista, alinhado à tangente.
+
+        Devolve a pose aplicada ``(x, y, theta)``.
+        """
+        x, y, theta = pose_on_track(points, index, lookahead)
+        self.set_initial_pose(x, y, theta)
+        return x, y, theta
 
     def state(self):
         state = super().state()

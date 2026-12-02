@@ -42,6 +42,11 @@ No HiveBr Web, abra a atividade correspondente, substitua as funções indicadas
 pelo código do arquivo resolvido e execute. A pista é gerada novamente a cada
 execução, sempre com a mesma semente (`seed=7`) para comparar as estratégias.
 
+A geração da pista e o posicionamento inicial ficam na própria
+`LineFollowerRobot`: `LineFollowerRobot.generate_track(...)` desenha a pista e
+devolve os pontos, e `robot.set_pose_on_track(pontos)` coloca o robô alinhado à
+tangente. Assim, os scripts das atividades só implementam o controlador.
+
 ## Respostas das etapas
 
 - **`linha-bangbang`**
