@@ -50,6 +50,24 @@ const stats = computed(() => {
   return out
 })
 
+// ---- level selector and overall progress ----
+const selectedLevel = ref(level.value)
+const selectedLevelInfo = computed(() => LEVELS.find((lv) => lv.id === selectedLevel.value) || LEVELS[0])
+const selectedStats = computed(() => stats.value[selectedLevel.value] || { done: 0, total: 0, pct: 0 })
+
+const overall = computed(() => {
+  const total = ACTIVITIES.length
+  const done = ACTIVITIES.filter((a) => isActivityDone(a.id)).length
+  return { done, total, pct: total ? Math.round((done / total) * 100) : 0 }
+})
+const totalStars = computed(() => ACTIVITIES.reduce((sum, a) => sum + activityStars(a.id), 0))
+const maxStars = computed(() => ACTIVITIES.length * 3)
+
+function levelOptionLabel(lv) {
+  const s = stats.value[lv.id]
+  return `${t(lv.labelKey)} · ${t('learn.progress', { done: s.done, total: s.total })}`
+}
+
 const activeActivity = computed(() => activityById(learning.activeId))
 
 // ---- final projects (one per level) ----
@@ -70,6 +88,7 @@ const finals = computed(() => {
   }
   return out
 })
+const selectedFinal = computed(() => finals.value[selectedLevel.value] || null)
 const importInput = ref(null)
 const CHECK_KEYS = {
   marker: 'learn.report.check.marker',
@@ -156,6 +175,8 @@ function trackLabel(activity) {
 function regularActivities(levelId) {
   return activitiesForLevel(levelId).filter((activity) => !activity.final)
 }
+
+const selectedActivities = computed(() => regularActivities(selectedLevel.value))
 
 async function start(activity) {
   if (activity.final) {
@@ -327,11 +348,12 @@ async function onImportFile(event) {
 <template>
   <Modal :title="t('learn.title')" :width="900" @close="store.modals.learning = false">
     <div class="head">
-      <div class="xp">
-        <Icon name="star" :size="16" />
-        <b>{{ t('learn.xp', { xp: learning.xp }) }}</b>
-        <span class="sep">·</span>
-        <span>{{ t('learn.level_label', { n: level }) }}</span>
+      <div class="head-stats">
+        <div class="xp-total">
+          <Icon name="star" :size="16" class="xp-star" />
+          <b>{{ t('learn.xp', { xp: learning.xp }) }}</b>
+        </div>
+        <span class="level-chip">{{ t('learn.level_label', { n: level }) }}</span>
       </div>
       <div class="tools">
         <button class="btn ghost sm" @click="exportProgressFile"><Icon name="download" :size="13" />{{ t('learn.export') }}</button>
@@ -363,6 +385,39 @@ async function onImportFile(event) {
 
     <p class="intro">{{ t('learn.intro') }}</p>
 
+    <section class="overview" :aria-label="t('learn.overall')">
+      <div
+        class="ring"
+        :style="{ '--pct': overall.pct }"
+        role="img"
+        :aria-label="t('learn.overall_progress', { done: overall.done, total: overall.total })"
+      >
+        <div class="ring-in">
+          <b>{{ overall.pct }}%</b>
+          <span>{{ t('learn.overall_short') }}</span>
+        </div>
+      </div>
+      <div class="overview-copy">
+        <h3>{{ t('learn.overall') }}</h3>
+        <p class="muted small">{{ t('learn.overall_progress', { done: overall.done, total: overall.total }) }}</p>
+        <div class="metrics">
+          <span><Icon name="star" :size="12" />{{ t('learn.stars_count', { stars: totalStars, total: maxStars }) }}</span>
+          <span><Icon name="award" :size="12" />{{ t('learn.badges_count', { n: earnedBadges.length }) }}</span>
+          <span><Icon name="graduation" :size="12" />{{ t('learn.achievements_count', { n: earnedAchievements.length }) }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="picker" :aria-label="t('learn.select_level')">
+      <label class="field-inline">
+        <span class="muted small">{{ t('learn.select_level') }}</span>
+        <select v-model="selectedLevel" class="input">
+          <option v-for="lv in LEVELS" :key="lv.id" :value="lv.id">{{ levelOptionLabel(lv) }}</option>
+        </select>
+      </label>
+      <span class="muted small">{{ t('learn.progress', { done: selectedStats.done, total: selectedStats.total }) }}</span>
+    </section>
+
     <p v-if="activeActivity" class="active">
       <Icon name="flag" :size="14" />
       <span><b>{{ t('learn.active') }}:</b> {{ t(activeActivity.titleKey) }}. {{ t('learn.active_hint') }}</span>
@@ -373,15 +428,15 @@ async function onImportFile(event) {
       </li>
     </ul>
 
-    <section v-for="lv in LEVELS" :key="lv.id" class="lvl">
+    <section class="lvl">
       <header class="lvl-h">
-        <h3>{{ t(lv.labelKey) }}</h3>
-        <span class="muted small">{{ t('learn.progress', { done: stats[lv.id].done, total: stats[lv.id].total }) }}</span>
+        <h3>{{ t(selectedLevelInfo.labelKey) }}</h3>
+        <span class="muted small">{{ t('learn.progress', { done: selectedStats.done, total: selectedStats.total }) }}</span>
       </header>
-      <p class="muted small summary">{{ t(lv.summaryKey) }}</p>
-      <div class="bar"><i :style="{ width: stats[lv.id].pct + '%' }" /></div>
+      <p class="muted small summary">{{ t(selectedLevelInfo.summaryKey) }}</p>
+      <div class="bar"><i :style="{ width: selectedStats.pct + '%' }" /></div>
       <div class="acts">
-        <article v-for="a in regularActivities(lv.id)" :key="a.id" class="act" :data-activity-id="a.id">
+        <article v-for="a in selectedActivities" :key="a.id" class="act" :data-activity-id="a.id">
           <div class="act-h">
             <b>{{ t(a.titleKey) }}</b>
             <span v-if="isActivityDone(a.id)" class="pill done"><Icon name="check" :size="12" />{{ t('learn.done') }}</span>
@@ -400,30 +455,30 @@ async function onImportFile(event) {
             <button class="btn primary sm" @click="start(a)">{{ isActivityDone(a.id) ? t('learn.continue') : t('learn.start') }}</button>
           </div>
         </article>
-        <p v-if="!regularActivities(lv.id).length" class="muted small">{{ t('learn.no_activities') }}</p>
+        <p v-if="!selectedActivities.length" class="muted small">{{ t('learn.no_activities') }}</p>
       </div>
 
-      <section v-if="finals[lv.id]" class="final" :data-activity-id="finals[lv.id].activity.id">
+      <section v-if="selectedFinal" class="final" :data-activity-id="selectedFinal.activity.id">
         <header class="lvl-h">
-          <h3>{{ t('learn.final') }} · {{ t(finals[lv.id].activity.titleKey) }}</h3>
-          <span v-if="finals[lv.id].done" class="pill done"><Icon name="check" :size="12" />{{ t('learn.done') }}</span>
+          <h3>{{ t('learn.final') }} · {{ t(selectedFinal.activity.titleKey) }}</h3>
+          <span v-if="selectedFinal.done" class="pill done"><Icon name="check" :size="12" />{{ t('learn.done') }}</span>
         </header>
-        <p class="muted small summary">{{ t(finals[lv.id].activity.briefKey) }}</p>
+        <p class="muted small summary">{{ t(selectedFinal.activity.briefKey) }}</p>
         <div class="final-body">
           <div class="rubric">
             <b>{{ t('learn.report.rubric') }}</b>
             <ul>
-              <li v-for="check in finals[lv.id].rubric.checks" :key="check.id" :class="{ ok: check.ok }">
-                <Icon :name="check.ok ? 'check' : 'dots'" :size="12" />{{ checkText(check, finals[lv.id].goal) }}
+              <li v-for="check in selectedFinal.rubric.checks" :key="check.id" :class="{ ok: check.ok }">
+                <Icon :name="check.ok ? 'check' : 'dots'" :size="12" />{{ checkText(check, selectedFinal.goal) }}
               </li>
             </ul>
-            <span class="muted small">{{ t('learn.report.words', { n: finals[lv.id].rubric.words }) }}</span>
+            <span class="muted small">{{ t('learn.report.words', { n: selectedFinal.rubric.words }) }}</span>
           </div>
           <div class="final-actions">
-            <button class="btn ghost sm" @click="generateReport(lv.id)">
-              <Icon name="file" :size="13" />{{ t(finals[lv.id].report ? 'learn.report.open' : 'learn.report.generate') }}
+            <button class="btn ghost sm" @click="generateReport(selectedLevel)">
+              <Icon name="file" :size="13" />{{ t(selectedFinal.report ? 'learn.report.open' : 'learn.report.generate') }}
             </button>
-            <button class="btn primary sm" :disabled="finals[lv.id].done || !finals[lv.id].rubric.ok" @click="submitReport(lv.id)">
+            <button class="btn primary sm" :disabled="selectedFinal.done || !selectedFinal.rubric.ok" @click="submitReport(selectedLevel)">
               <Icon name="check" :size="13" />{{ t('learn.report.submit') }}
             </button>
           </div>
@@ -450,10 +505,13 @@ async function onImportFile(event) {
 </template>
 <style scoped>
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.head-stats { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
 .tools { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .file-input { display: none; }
-.xp { display: flex; align-items: center; gap: var(--sp-2); color: var(--accent); font-size: var(--fs-md); }
-.xp .sep { color: var(--text-muted); }
+.xp-total { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-md); font-weight: 600; }
+.xp-total .xp-star { fill: currentColor; }
+.xp-total b { font-variant-numeric: tabular-nums; }
+.level-chip { color: var(--text-muted); font-size: var(--fs-sm); }
 .levelbar { height: 6px; margin: var(--sp-3) 0 var(--sp-4); background: var(--surface-3); border-radius: var(--radius-pill); overflow: hidden; }
 .levelbar i { display: block; height: 100%; background: var(--accent); transition: width var(--dur) var(--ease); }
 .profile { display: flex; align-items: flex-end; gap: var(--sp-4); flex-wrap: wrap; margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
@@ -462,6 +520,19 @@ async function onImportFile(event) {
 .field-inline { display: flex; flex-direction: column; gap: 2px; min-width: 150px; }
 .field-inline .input { height: 28px; }
 .intro { margin: 0 0 var(--sp-5); color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.5; }
+.overview { display: flex; align-items: center; gap: var(--sp-5); margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.ring { --pct: 0; flex: none; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--surface-3) 0); }
+.ring-in { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 68px; height: 68px; border-radius: 50%; background: var(--surface); line-height: 1.1; text-align: center; }
+.ring-in b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.ring-in span { color: var(--text-muted); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
+.overview-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.overview-copy h3 { margin: 0; font-size: var(--fs-md); }
+.overview-copy p { margin: 0; }
+.metrics { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); margin-top: 2px; color: var(--text-muted); font-size: var(--fs-xs); }
+.metrics span { display: inline-flex; align-items: center; gap: 4px; }
+.picker { display: flex; align-items: flex-end; gap: var(--sp-4); flex-wrap: wrap; margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.picker .field-inline { flex: 1 1 280px; max-width: 440px; }
+.picker .input { height: 34px; }
 .active { display: flex; align-items: flex-start; gap: var(--sp-3); margin: 0 0 var(--sp-5); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); }
 .active svg { flex: none; color: var(--accent); margin-top: 2px; }
 .live { display: flex; flex-direction: column; gap: 4px; margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4); list-style: none; border: 1px dashed var(--border); border-radius: var(--radius); font-size: var(--fs-xs); color: var(--text-muted); }
@@ -495,4 +566,11 @@ async function onImportFile(event) {
 .rubric li { display: flex; align-items: center; gap: 6px; }
 .rubric li.ok { color: var(--accent); }
 .final-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .overview { align-items: flex-start; gap: var(--sp-4); padding: var(--sp-4); }
+  .ring { width: 72px; height: 72px; }
+  .ring-in { width: 56px; height: 56px; }
+  .ring-in b { font-size: var(--fs-md); }
+  .picker .field-inline { flex-basis: 100%; max-width: none; }
+}
 </style>
