@@ -1092,22 +1092,22 @@ Status: **concluída e validada** nesta rodada.
 - Testes Node de currículo, i18n, exemplos e professor passam; o build e o
   `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios.
 
-## Fase 11 — Trava de colagem e modo professor discreto
+## Fase 11 — Trava de cópia/colagem e modo professor discreto
 
 Status: **concluída e validada** nesta rodada.
 
 - Durante uma atividade ativa da trilha (`learning.activeId`), o editor bloqueia
-  `paste`, arrastar texto de fora (`drop` com `text/*`) e os eventos
-  `beforeinput` do tipo `insertFromPaste`/`insertFromDrop`. Exemplos livres e
-  abas somente leitura continuam normais.
+  `copy`, `cut`, `paste`, arrastar texto de fora (`drop` com `text/*`) e os
+  eventos `beforeinput` do tipo `insertFromPaste`/`insertFromDrop`. Exemplos
+  livres e abas somente leitura continuam normais.
 - O bloqueio é uma barreira de sala de aula, não uma fronteira de segurança:
   digitar o código ou usar o DevTools ainda contorna a checagem.
-- O professor libera a colagem entrando no modo professor com a palavra-chave já
-  cadastrada. Enquanto a sessão do professor está destravada, o XP, as estrelas,
-  as medalhas e as conquistas **não** são creditados ao aluno; um aviso aparece
-  uma vez por atividade.
-- Ao travar o modo professor (botão do banner do editor ou do painel), a colagem
-  volta a ser bloqueada e o XP volta ao normal.
+- O professor libera a cópia e a colagem entrando no modo professor com a
+  palavra-chave já cadastrada. Enquanto a sessão do professor está destravada, o
+  XP, as estrelas, as medalhas e as conquistas **não** são creditados ao aluno;
+  um aviso aparece uma vez por atividade.
+- Ao travar o modo professor (botão do banner do editor ou do painel), a cópia e
+  a colagem voltam a ser bloqueadas e o XP volta ao normal.
 - Acesso discreto: o item “Modo professor” fica oculto no menu “Turma” para os
   alunos. Digitar uma turma que contenha `professor IFMG` (sem diferenciar
   maiúsculas/acentos) revela o item, mas a palavra-chave cadastrada continua
@@ -1115,12 +1115,16 @@ Status: **concluída e validada** nesta rodada.
   distribuir os dispositivos.
 - O estado da sessão é reativo (`teacherSession`), compartilhado entre o menu, o
   editor e o painel do professor.
-- Chaves i18n novas em PT/EN: `editor.paste_blocked`, `editor.paste_locked`,
-  `editor.teacher_lock`, `editor.teacher_locked`, `editor.teacher_mode` e
-  `learn.teacher_xp_paused`.
+- Chaves i18n novas em PT/EN: `editor.clipboard_locked`,
+  `editor.copy_blocked`, `editor.paste_blocked`, `editor.teacher_lock`,
+  `editor.teacher_locked`, `editor.teacher_mode` e `learn.teacher_xp_paused`.
+- O E2E de aprendizagem passou a selecionar o nível antes de abrir a atividade,
+  revelar o menu do professor pela frase secreta e travar o modo professor antes
+  dos projetos finais, cobrindo também o bloqueio de cópia.
 
-Validação: `node --test "tests/**/*.test.mjs"` 63/63 (incluindo a frase secreta
-normalizada e a sessão reativa do professor) e `npm run build` concluído.
+Validação: `node --test "tests/**/*.test.mjs"` 66/66,
+`node tests/e2e/learning.e2e.mjs` 20/20 (incluindo cópia/colagem bloqueadas na
+atividade) e `npm run build` concluído.
 
 ## Fase 12 — Vídeo da simulação e caixas sem numeração
 
