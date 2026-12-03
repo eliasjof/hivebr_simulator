@@ -13,8 +13,10 @@ import { t, locale } from '../i18n/index.js'
 import { CM_PHRASES_PT } from '../i18n/cm-phrases.js'
 import {
   store, setCode, runCode, toggleSim, newFile, pickFile, downloadScript,
-  switchTab, closeTab, openTab, duplicateDemo, openPanel, togglePanel, toggleRightMaximized, isPythonFile,
+  switchTab, closeTab, openTab, duplicateDemo, openPanel, togglePanel, toggleRightMaximized, isPythonFile, toast,
 } from '../state/store.js'
+import { learning } from '../learning/progress.js'
+import { teacherSession, lockSession } from '../learning/teacher.js'
 
 const host = ref(null)
 let view = null
@@ -68,6 +70,34 @@ const baseTheme = EditorView.theme({
 const darkExt = [oneDark, EditorView.theme({ '&': { backgroundColor: 'var(--surface)' }, '.cm-gutters': { backgroundColor: 'var(--surface-2)' } })]
 const themeExt = () => (store.theme === 'dark' ? darkExt : [])
 const roExt = () => [EditorState.readOnly.of(store.readonly), EditorView.editable.of(!store.readonly)]
+
+// During a learning activity, pasting or dropping text from outside is blocked
+// unless the teacher session is unlocked. This is a classroom deterrent, not a
+// security boundary (DevTools can still inject text).
+const teacherMode = computed(() => teacherSession.unlocked)
+const pasteLocked = computed(() => !!learning.activeId && !teacherMode.value && !store.readonly)
+function blockPaste(event) {
+  if (!pasteLocked.value) return false
+  event.preventDefault()
+  toast(t('editor.paste_blocked'), 'warn')
+  return true
+}
+const pasteGuard = EditorView.domEventHandlers({
+  paste: blockPaste,
+  drop(event) {
+    const types = [...(event.dataTransfer?.types || [])]
+    if (!types.some((type) => type.startsWith('text/'))) return false
+    return blockPaste(event)
+  },
+  beforeinput(event) {
+    if (event.inputType !== 'insertFromPaste' && event.inputType !== 'insertFromDrop') return false
+    return blockPaste(event)
+  },
+})
+function leaveTeacherMode() {
+  lockSession()
+  toast(t('editor.teacher_locked'))
+}
 // No toque o texto fica em 16px, o mínimo confortável no celular (e evita o zoom automático do iOS).
 const fontExt = () => (store.coarse || store.phone
   ? Prec.highest(EditorView.theme({ '&': { fontSize: '16px' }, '.cm-content': { padding: '4px 0' } }))
@@ -103,7 +133,7 @@ onMounted(() => {
     state: EditorState.create({
       doc: store.code,
       extensions: [
-        basicSetup, langComp.of(langExt()), indentUnit.of(INDENT),
+        basicSetup, pasteGuard, langComp.of(langExt()), indentUnit.of(INDENT),
         keymap.of([{ key: 'Tab', run: tabIndent }, { key: 'Shift-Tab', run: indentLess }]),
         EditorView.lineWrapping, baseTheme, errorField, themeComp.of(themeExt()), fontComp.of(fontExt()), roComp.of(roExt()), phrasesComp.of(phrasesExt()),
         EditorView.contentAttributes.of({ 'aria-label': t('editor.aria'), spellcheck: 'false' }),
@@ -264,6 +294,13 @@ const pyKeys = [
       <Icon name="info" :size="14" /><span>{{ t('editor.demo_banner') }}</span>
       <button class="btn sm" @click="duplicateDemo">{{ t('editor.duplicate') }}</button>
     </div>
+    <div v-if="teacherMode" class="banner teacher" role="note">
+      <Icon name="graduation" :size="14" /><span>{{ t('editor.teacher_mode') }}</span>
+      <button class="btn sm" @click="leaveTeacherMode">{{ t('editor.teacher_lock') }}</button>
+    </div>
+    <div v-else-if="pasteLocked" class="banner paste-lock" role="note">
+      <Icon name="lock" :size="14" /><span>{{ t('editor.paste_locked') }}</span>
+    </div>
     <div v-if="store.error" class="banner err" role="alert">
       <Icon name="alert" :size="14" />
       <div class="errtxt"><b class="mono">{{ store.error.type }}</b>: {{ store.error.message }}<span v-if="store.error.line" class="muted"> ({{ t('problems.line', { n: store.error.line }) }})</span></div>
@@ -339,6 +376,12 @@ const pyKeys = [
 .banner.ro { background: var(--accent-soft); }
 .banner.ro svg { color: var(--accent); }
 .banner.ro span { flex: 1; }
+.banner.teacher { background: var(--warn-soft); }
+.banner.teacher > svg { color: var(--warn); flex: none; }
+.banner.teacher span { flex: 1; }
+.banner.paste-lock { background: var(--surface-3); }
+.banner.paste-lock > svg { color: var(--text-muted); flex: none; }
+.banner.paste-lock span { flex: 1; }
 .banner.err { background: var(--danger-soft); }
 .banner.err > svg { color: var(--danger); flex: none; }
 .errtxt { flex: 1; min-width: 0; overflow-wrap: anywhere; max-height: 4.2em; overflow: auto; }

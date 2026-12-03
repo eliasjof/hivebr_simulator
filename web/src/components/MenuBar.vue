@@ -10,6 +10,8 @@ import {
   toggleReportTemplateModal, toggleReportsPanel,
 } from '../state/store.js'
 import { t, choice, setChoice, fmtInt } from '../i18n/index.js'
+import { student } from '../learning/identity.js'
+import { teacherSession, matchesTeacherGroup } from '../learning/teacher.js'
 
 const open = ref(null)   // id do menu aberto
 const sub = ref(null)    // índice do submenu aberto dentro do menu atual
@@ -18,6 +20,10 @@ const root = ref(null)
 const idle = computed(() => store.run.state === 'idle')
 const live = computed(() => store.run.state === 'running')
 const examples = computed(() => catalog.value.filter((e) => e.id !== 'demonstracao'))
+// The teacher entry stays hidden unless the class field carries the discreet
+// phrase or the teacher session is already unlocked. The keyword is still
+// required inside the panel.
+const showTeacherMenu = computed(() => teacherSession.unlocked || matchesTeacherGroup(student.group))
 
 const menus = computed(() => [
   { id: 'file', label: t('menu.file'), items: [
@@ -78,7 +84,9 @@ const menus = computed(() => [
   ] },
   { id: 'class', label: t('menu.class'), items: [
     { label: t('student.profile_menu'), run: () => { store.modals.profile = true } },
-    { label: t('student.teacher_menu'), run: () => { store.modals.teacher = true } },
+    ...(showTeacherMenu.value
+      ? [{ label: t('student.teacher_menu'), run: () => { store.modals.teacher = true } }]
+      : []),
   ] },
   { id: 'help', label: t('menu.help'), items: [
     { label: t('help.guide'), key: '?', run: () => { store.modals.help = true } },
