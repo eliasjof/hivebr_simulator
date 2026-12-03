@@ -107,6 +107,28 @@ await test('widening the window restores the side panels', async () => {
   check(!(await visible('.side.left')), 'navigator should be collapsed in narrow mode')
   check(await visible('.rail.left'), 'navigator rail should be visible in narrow mode')
 
+  // The narrow layout must fit the viewport: before the grid column was
+  // clamped, the main area kept its desktop width and pushed both right rails
+  // (code and reports) off-screen, so a collapsed reports tab could not be
+  // reopened.
+  const mainW = await widthOf('.main')
+  check(mainW <= 1000, `narrow main area overflows the viewport: ${mainW}px`)
+  const reportsRail = page.locator('.rail.right[aria-label="Relatórios"]').first()
+  const railBox = await reportsRail.boundingBox()
+  check(railBox && railBox.x >= 0 && railBox.x + railBox.width <= 1000, `reports rail is outside the viewport: ${JSON.stringify(railBox)}`)
+
+  // Collapse the reports tab and bring it back without leaving narrow mode.
+  await reportsRail.click()
+  await sleep(350)
+  check(await visible('.reports-panel'), 'reports panel did not open in narrow mode')
+  await page.locator('.reports-panel button[aria-label="Fechar painel"]').click()
+  await sleep(350)
+  check(!(await visible('.reports-panel')), 'reports panel did not collapse in narrow mode')
+  check(await visible('.rail.right[aria-label="Relatórios"]'), 'reports rail disappeared after collapsing the panel')
+  await page.locator('.rail.right[aria-label="Relatórios"]').first().click()
+  await sleep(350)
+  check(await visible('.reports-panel'), 'reports panel did not return after collapsing it in narrow mode')
+
   await page.setViewportSize({ width: 1440, height: 900 })
   await sleep(600)
   check(await visible('.side.left'), 'navigator did not come back after widening the window')
