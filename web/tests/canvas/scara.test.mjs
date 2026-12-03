@@ -223,7 +223,7 @@ test('the DH layer can be disabled and still draws the smoothed joints', async (
   assert.ok(!texts.includes(legend), 'disabling the layer hides the legend')
 })
 
-test('the three baskets carry their number on the camera-facing wall', async () => {
+test('baskets keep the piece counter without painted identification numbers', async () => {
   const { drawScaraScene } = await import('../../src/canvas/scara.js')
   const texts = []
   const ctx = new Proxy({}, {
@@ -236,9 +236,9 @@ test('the three baskets carry their number on the camera-facing wall', async () 
   })
   const colors = { red: [220, 64, 56], green: [58, 176, 92], blue: [58, 118, 216] }
   const baskets = [
-    { id: 'red', color: 'red', x: 0.55, y: 2.1, count: 0 },
-    { id: 'green', color: 'green', x: 1.85, y: 1.85, count: 0 },
-    { id: 'blue', color: 'blue', x: 2.2, y: -1.15, count: 0 },
+    { id: 'red', color: 'red', x: 0.55, y: 2.1, count: 4 },
+    { id: 'green', color: 'green', x: 1.85, y: 1.85, count: 5 },
+    { id: 'blue', color: 'blue', x: 2.2, y: -1.15, count: 6 },
   ]
   const scene = {
     kind: 'scara',
@@ -258,7 +258,12 @@ test('the three baskets carry their number on the camera-facing wall', async () 
   }
   drawScaraScene(ctx, scene, frame, 'dark', 800, 600)
 
+  // The counter above each basket is still drawn...
+  for (const count of ['4', '5', '6']) {
+    assert.ok(texts.includes(count), `basket counter ${count} is drawn: ${texts.join(' | ')}`)
+  }
+  // ...but the fixed wall identification 1/2/3 is gone.
   for (const id of ['1', '2', '3']) {
-    assert.ok(texts.includes(id), `basket number ${id} is painted on the wall: ${texts.join(' | ')}`)
+    assert.ok(!texts.includes(id), `basket id ${id} is no longer painted: ${texts.join(' | ')}`)
   }
 })

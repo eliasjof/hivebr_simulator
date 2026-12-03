@@ -3,10 +3,10 @@
 
 - exemplo com pure pursuit
 
-- colocar a identificação das caixa 1, 2, 3 na parede lateral da caixa. adicione o referencial da base {0}. 
-- verificar botaão para gravação das capturas e gerar video 
-- seria possível colocar alguma trava para evitar copiar e colar códigos (por exemplo alunos que usam IA para resolver o problema?) porém para o professor ou quem tiver uma senha destrava isso (deveria ser algo no modo professor, mas que no modo professor não valide para o aluno os pontos xp. finalize o trabalho anterior.
-
+- colocar a identificação das caixa 1, 2, 3 na parede lateral da caixa. adicione o referencial da base {0}. — concluído (numeração depois removida a pedido)
+- verificar botaão para gravação das capturas e gerar video — concluído
+-
+- ainda há um erro no momemnto de colapsar e retornar a aba de relatórios, corrija.
 ---
 
 # Plano: organização dos exemplos + gamificação educacional
@@ -1048,10 +1048,10 @@ Status: **concluída e validada** nesta rodada.
   primeira junta, e rotulado como `{0}` para completar a cadeia DH.
 - O canvas desenha setas x (vermelho), y (verde) e z (azul) e um marcador
   circular com rótulo `J1`/`J2`/`J3` em cada centro de junta.
-- As três caixas (vermelha, verde e azul) recebem o número `1`, `2` e `3`
-  pintado na parede lateral que está voltada para a câmera; o número é
-  reposicionado ao orbitar, então continua legível de qualquer ângulo e não se
-  confunde com o contador de peças que flutua acima da caixa.
+- As três caixas (vermelha, verde e azul) mostram apenas o contador de peças
+  que flutua acima de cada uma; a identificação fixa `1`/`2`/`3` que era
+  pintada na parede lateral foi removida, então a cor é a única referência
+  visual da caixa.
 - A camada **Referenciais DH** aparece em “Camadas” somente na cena SCARA, vem
   habilitada por padrão e é persistida em `hivebr.web.prefs.v1`
   (`options.showFrames`). Desligá-la remove setas e rótulos sem tirar o
@@ -1063,8 +1063,8 @@ Status: **concluída e validada** nesta rodada.
   cilindros do próprio URDF, então editar o modelo também altera o acabamento.
 - O HUD ganhou uma legenda com x/y/z, `{0}` e J1–J3 quando a camada está ativa.
 - Testes novos cobrem os quadros DH, os centros, o tambor derivado do URDF, o
-  referencial da base, a numeração das caixas e a alternância da camada; as
-  chaves PT/EN mantêm paridade.
+  referencial da base, o contador das caixas sem numeração pintada e a
+  alternância da camada; as chaves PT/EN mantêm paridade.
 
 Validação: `node --test "tests/**/*.test.mjs"` 62/62 e `npx vite build`
 concluído.
@@ -1121,6 +1121,37 @@ Status: **concluída e validada** nesta rodada.
 
 Validação: `node --test "tests/**/*.test.mjs"` 63/63 (incluindo a frase secreta
 normalizada e a sessão reativa do professor) e `npm run build` concluído.
+
+## Fase 12 — Vídeo da simulação e caixas sem numeração
+
+Status: **concluída e validada** nesta rodada.
+
+- A barra da simulação ganhou um botão de vídeo (ícone de câmera de vídeo) ao
+  lado do botão de captura. Ele inicia e para a gravação manualmente e fica
+  vermelho com o tempo decorrido enquanto grava.
+- A gravação usa `MediaRecorder` + `canvas.captureStream()` nativos, sem
+  dependência nova. O canvas é copiado para um canvas auxiliar limitado a
+  1280 px de largura, a 30 fps, para manter o arquivo pequeno em telas de alta
+  densidade.
+- O formato prefere `video/webm;codecs=vp9`, depois `vp8`, `webm` e por fim
+  `video/mp4`, conforme o suporte do navegador. A gravação para sozinha em
+  2 minutos.
+- Ao parar, o clipe é baixado como `hivebr-simulacao-AAAAMMDD-HHMMSS.webm`
+  (ou `.mp4`), com um toast de confirmação. O Blob fica só em memória: iniciar
+  uma nova gravação descarta a anterior, então o vídeo nunca ocupa o
+  `localStorage`.
+- O botão só aparece quando o navegador suporta gravação; caso contrário, o
+  atalho mostra um aviso. A gravação é em tempo real, então não reconstrói uma
+  execução passada.
+- As caixas do SCARA mantêm o contador de peças acima de cada uma, mas não
+  exibem mais o `1`/`2`/`3` pintado na parede; o teste de regressão garante que
+  os números não voltem.
+- Chaves i18n novas em PT/EN: `video.aria`, `video.filename`, `video.saved`,
+  `video.stop`, `video.tip` e `video.unsupported`.
+
+Validação: `node --test "tests/**/*.test.mjs"` 66/66 (helpers de MIME, nome,
+duração e suporte a gravação, além do contador das caixas) e `npm run build`
+concluído.
 
 ## Riscos e cuidados
 

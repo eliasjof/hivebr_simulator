@@ -240,7 +240,7 @@ function addConveyorFaces(faces, view, pal, scene, state) {
   }
 }
 
-function addBasketFaces(faces, view, pal, scene, basket, labels, index) {
+function addBasketFaces(faces, view, pal, scene, basket, labels) {
   const color = scene.scara.colors[basket.color] || [180, 180, 180]
   const half = 0.31
   const wall = 0.05
@@ -267,37 +267,6 @@ function addBasketFaces(faces, view, pal, scene, basket, labels, index) {
     text: String(basket.count ?? 0),
     color,
   })
-
-  // Painted identification number on the outer wall that faces the camera, so
-  // the three baskets stay recognisable from any orbit angle.
-  labels.push({ ...basketWallLabel(view, x, y, half, height, index), color })
-}
-
-function basketWallLabel(view, x, y, half, height, index) {
-  const sy = Math.sin(view.camera.yaw)
-  const cy = Math.cos(view.camera.yaw)
-  const walls = [
-    { nx: 1, ny: 0, x: x + half + 0.004, y },
-    { nx: -1, ny: 0, x: x - half - 0.004, y },
-    { nx: 0, ny: 1, x, y: y + half + 0.004 },
-    { nx: 0, ny: -1, x, y: y - half - 0.004 },
-  ]
-  let wall = walls[0]
-  let best = -Infinity
-  for (const candidate of walls) {
-    const score = candidate.nx * sy + candidate.ny * cy
-    if (score > best) {
-      best = score
-      wall = candidate
-    }
-  }
-  return {
-    kind: 'id',
-    x: wall.x,
-    y: wall.y,
-    z: 0.05 + (height - 0.05) * 0.55,
-    text: String(index),
-  }
 }
 
 function addPartFaces(faces, view, pal, scene, part) {
@@ -343,19 +312,6 @@ function drawBasketLabels(ctx, view, pal, labels) {
   ctx.textBaseline = 'middle'
   for (const label of labels) {
     const p = view.project(label.x, label.y, label.z)
-    if (label.kind === 'id') {
-      // Stencilled number on the basket wall: white with a dark outline reads
-      // on the red, green and blue paint alike.
-      const size = Math.max(12, Math.min(22, Math.round(view.px(0.19))))
-      ctx.font = `800 ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`
-      ctx.lineJoin = 'round'
-      ctx.lineWidth = Math.max(2, size * 0.24)
-      ctx.strokeStyle = 'rgba(8, 14, 24, 0.55)'
-      ctx.strokeText(label.text, p[0], p[1])
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
-      ctx.fillText(label.text, p[0], p[1])
-      continue
-    }
     ctx.font = '700 12px system-ui, -apple-system, "Segoe UI", sans-serif'
     const w = 26
     const h = 18
@@ -1200,9 +1156,9 @@ export function drawScaraScene(ctx, scene, frame, theme, width, height, camera, 
 
   addConveyorFaces(faces, view, pal, scene, state)
 
-  for (const [i, basket] of (sc.baskets || []).entries()) {
+  for (const basket of (sc.baskets || [])) {
     const live = (state.baskets || []).find((b) => b.id === basket.id) || basket
-    addBasketFaces(faces, view, pal, scene, live, labels, i + 1)
+    addBasketFaces(faces, view, pal, scene, live, labels)
     addPlacedPartsFaces(faces, view, pal, scene, live, live.count)
   }
 
