@@ -1175,6 +1175,20 @@ Status: **concluída e validada** nesta rodada.
 
 Validação: `node tests/e2e/panels.e2e.mjs` 5/5 e `npm run build` concluído.
 
+## Fase 14 — Medalhas logo abaixo do desenvolvimento geral
+
+Status: **concluída e validada** nesta rodada.
+
+- No modal “Aprender”, a seção **Medalhas** saiu do fim do modal e agora aparece
+  imediatamente abaixo do painel **Desenvolvimento geral**, antes do seletor de
+  níveis. A seção **Conquistas** continua no fim do modal.
+- O espaçamento inferior das medalhas foi ajustado para separá-las do seletor.
+- O E2E de aprendizagem passou a verificar a ordem no DOM
+  (`overview` → `badges` → `picker`) para evitar regressões.
+
+Validação: `node --test "tests/**/*.test.mjs"` 66/66,
+`node tests/e2e/learning.e2e.mjs` 20/20 e `npm run build` concluído.
+
 ## Riscos e cuidados
 
 1. **Progresso local**: pode ser perdido ao limpar o navegador; exportar/importar resolve.

@@ -408,6 +408,14 @@ async function onImportFile(event) {
       </div>
     </section>
 
+    <section class="badges">
+      <h3>{{ t('learn.badges') }}</h3>
+      <div v-if="earnedBadges.length" class="badge-list">
+        <span v-for="b in earnedBadges" :key="b.id" class="badge"><Icon name="award" :size="14" />{{ t(b.labelKey) }}</span>
+      </div>
+      <p v-else class="muted small">{{ t('learn.no_badges') }}</p>
+    </section>
+
     <section class="picker" :aria-label="t('learn.select_level')">
       <label class="field-inline">
         <span class="muted small">{{ t('learn.select_level') }}</span>
@@ -487,14 +495,6 @@ async function onImportFile(event) {
     </section>
 
     <section class="badges">
-      <h3>{{ t('learn.badges') }}</h3>
-      <div v-if="earnedBadges.length" class="badge-list">
-        <span v-for="b in earnedBadges" :key="b.id" class="badge"><Icon name="award" :size="14" />{{ t(b.labelKey) }}</span>
-      </div>
-      <p v-else class="muted small">{{ t('learn.no_badges') }}</p>
-    </section>
-
-    <section class="badges">
       <h3>{{ t('learn.achievements') }}</h3>
       <div v-if="earnedAchievements.length" class="badge-list">
         <span v-for="a in earnedAchievements" :key="a.id" class="badge"><Icon name="graduation" :size="14" />{{ t(a.labelKey) }}</span>
@@ -556,6 +556,7 @@ async function onImportFile(event) {
 .act-f .btn { margin-left: auto; }
 .stars { display: inline-flex; gap: 1px; color: var(--accent); }
 .xp { font-size: var(--fs-xs); color: var(--text-muted); }
+.badges { margin: 0 0 var(--sp-5); }
 .badges h3 { margin: 0 0 var(--sp-3); font-size: var(--fs-md); }
 .badge-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: var(--sp-2) 10px; border: 1px solid var(--accent); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-sm); }
