@@ -377,7 +377,7 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 </template>
 
 <style scoped>
-.shell { position: fixed; inset: 0; display: grid; grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--status-h); background: var(--bg); padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+.shell { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--status-h); background: var(--bg); padding: var(--sat) var(--sar) var(--sab) var(--sal); }
 .shell.phone { grid-template-rows: var(--menubar-h) var(--toolbar-h) minmax(0, 1fr) var(--touchbar-h) var(--status-h); }
 .main { position: relative; display: flex; min-height: 0; min-width: 0; }
 .side { flex: none; min-width: 0; min-height: 0; }

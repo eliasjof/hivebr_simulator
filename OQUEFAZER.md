@@ -6,7 +6,7 @@
 - colocar a identificação das caixa 1, 2, 3 na parede lateral da caixa. adicione o referencial da base {0}. — concluído (numeração depois removida a pedido)
 - verificar botaão para gravação das capturas e gerar video — concluído
 -
-- ainda há um erro no momemnto de colapsar e retornar a aba de relatórios, corrija.
+- ainda há um erro no momemnto de colapsar e retornar a aba de relatórios, corrija. — concluído
 ---
 
 # Plano: organização dos exemplos + gamificação educacional
@@ -1152,6 +1152,24 @@ Status: **concluída e validada** nesta rodada.
 Validação: `node --test "tests/**/*.test.mjs"` 66/66 (helpers de MIME, nome,
 duração e suporte a gravação, além do contador das caixas) e `npm run build`
 concluído.
+
+## Fase 13 — Layout estreito e retorno à aba de relatórios
+
+Status: **concluída e validada** nesta rodada.
+
+- O `.shell` usava uma coluna de grid implícita (`auto`) dimensionada pelo
+  conteúdo. Ao estreitar a janela, o `main` mantinha a largura do desktop e os
+  dois trilhos direitos (código e relatórios) ficavam fora da viewport. Recolher
+  o painel de relatórios nesse estado deixava o trilho inalcançável, então não
+  era possível retornar à aba.
+- A coluna passou a ser `grid-template-columns: minmax(0, 1fr)`, que limita o
+  `main` à viewport; o centro encolhe e os trilhos permanecem visíveis e
+  clicáveis.
+- O teste E2E de painéis agora verifica que o `main` não ultrapassa a viewport,
+  que o trilho de relatórios fica dentro da tela e que o painel pode ser
+  recolhido e reaberto no modo estreito sem sair dele.
+
+Validação: `node tests/e2e/panels.e2e.mjs` 5/5 e `npm run build` concluído.
 
 ## Riscos e cuidados
 
