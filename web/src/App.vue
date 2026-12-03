@@ -24,6 +24,7 @@ import ContextMenu from './components/ContextMenu.vue'
 import ToastHost from './components/ToastHost.vue'
 import BootOverlay from './components/BootOverlay.vue'
 import SimCanvas from './canvas/SimCanvas.vue'
+import { createCanvasRecorder, formatDuration, videoFileName } from './canvas/video.js'
 import ReportsPanel from './components/ReportsPanel.vue'
 import FigureViewer from './components/FigureViewer.vue'
 import {
@@ -36,6 +37,10 @@ import { t, fmtNum, fmtInt } from './i18n/index.js'
 
 const cv = ref(null)
 const D2R = Math.PI / 180
+const videoSupported = ref(false)
+const videoRecording = ref(false)
+const videoElapsed = ref(0)
+let videoRecorder = null
 
 const cardTitle = computed(() => {
   const s = scene.value
@@ -70,6 +75,24 @@ function captureSimulation() {
   const dataUrl = canvas.toDataURL('image/png')
   const capture = addCapture(dataUrl)
   toast(t('toast.capture_saved', { name: capture.name }))
+}
+
+function toggleVideoRecording() {
+  if (!videoRecorder?.supported) {
+    toast(t('video.unsupported'), 'warn')
+    return
+  }
+  if (videoRecorder.recording) {
+    videoRecorder.stop()
+    return
+  }
+  if (store.layout.centerTab !== 'sim') store.layout.centerTab = 'sim'
+  if (videoRecorder.start()) {
+    videoRecording.value = true
+    videoElapsed.value = 0
+  } else {
+    toast(t('video.unsupported'), 'warn')
+  }
 }
 
 function downloadFigure(f, i) {
@@ -186,6 +209,18 @@ function onResize() {
 let zoomTimer = null
 onMounted(() => {
   canvasRef.value = cv.value
+  videoRecorder = createCanvasRecorder({
+    getCanvas: () => cv.value?.canvas,
+    onTick: (ms) => { videoElapsed.value = ms },
+    onStop: (blob) => {
+      videoRecording.value = false
+      videoElapsed.value = 0
+      if (!blob) return
+      const name = videoFileName(new Date(), videoRecorder.mime, t('video.filename'))
+      if (videoRecorder.download(name)) toast(t('video.saved', { name }))
+    },
+  })
+  videoSupported.value = videoRecorder.supported
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('pointerdown', onPointerDownAny, true)
@@ -203,6 +238,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onPointerDownAny, true)
   window.removeEventListener('resize', onResize)
   clearInterval(zoomTimer)
+  videoRecorder?.dispose()
+  videoRecorder = null
 })
 // recoloca o canvas após mudanças de layout
 watch(() => [store.layout.leftOpen, store.layout.rightOpen, store.layout.reportsOpen, store.layout.bottomOpen], () => requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))))
@@ -249,6 +286,8 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
             <span class="sp" />
             <template v-if="store.layout.centerTab === 'sim'">
               <button class="btn ghost icon sm" :aria-label="t('capture.aria')" :data-tip="t('capture.tip')" @click="captureSimulation"><Icon name="camera" :size="14" /></button>
+              <button v-if="videoSupported" class="btn ghost icon sm" :class="{ rec: videoRecording }" :aria-label="videoRecording ? t('video.stop') : t('video.aria')" :data-tip="videoRecording ? t('video.stop') : t('video.tip')" @click="toggleVideoRecording"><Icon :name="videoRecording ? 'stop' : 'video'" :size="14" /></button>
+              <span v-if="videoRecording" class="rec-time mono" aria-hidden="true">{{ formatDuration(videoElapsed) }}</span>
               <button class="btn ghost icon sm" :aria-label="t('zoom.out')" :data-tip="zoomOutTip" @click="cv?.zoomOut()"><Icon name="zoomOut" :size="14" /></button>
               <span class="zoom mono">{{ fmtInt(store.zoomPct) }}%</span>
               <button class="btn ghost icon sm" :aria-label="t('zoom.in')" :data-tip="zoomInTip" @click="cv?.zoomIn()"><Icon name="zoomIn" :size="14" /></button>
@@ -374,6 +413,8 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 .card-h .sec-h { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sp { flex: 1; }
 .zoom { min-width: 44px; text-align: center; font-size: var(--fs-label); color: var(--text-muted); }
+.rec-time { min-width: 34px; text-align: center; font-size: var(--fs-label); color: var(--danger); }
+.btn.ghost.rec { color: var(--danger); background: var(--danger-soft); }
 .cv { position: relative; flex: 1; min-height: 0; }
 .cv > :deep(*:first-child) { position: absolute; inset: 0; }
 .hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; padding: 18px var(--sp-7); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); max-width: 90%; pointer-events: none; }
