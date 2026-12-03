@@ -16,7 +16,7 @@ import { t } from '../i18n/index.js'
       <ul>
         <li><strong>{{ t('about.dev1') }}</strong></li>
         <li><strong>{{ t('about.dev2') }}</strong></li>
-        <li><a href="https://github.com/eliasjof/hivebr_simulator" target="_blank" rel="noopener">GitHub</a></li>
+        <!-- <li><a href="https://github.com/eliasjof/hivebr_simulator" target="_blank" rel="noopener">GitHub</a></li> -->
       </ul>
     </section>
     <section>

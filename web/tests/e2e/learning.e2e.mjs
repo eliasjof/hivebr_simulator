@@ -366,6 +366,13 @@ await test('progress and emoji badges survive a reload', async () => {
   check(/⭐/.test(badgeText), `A* badge without emoji: ${badgeText}`)
   check(/🦾/.test(badgeText), `SCARA badge without emoji: ${badgeText}`)
   check(await learningModal.locator('.badges h3').last().isVisible(), 'achievements section is present')
+  // The medals must sit right below the overall development panel, before the
+  // level selector; achievements stay at the bottom of the modal.
+  const sections = await learningModal.evaluate((dialog) => [...dialog.querySelectorAll('.overview, .badges, .picker')].map((el) => el.classList[0]))
+  check(
+    sections.indexOf('overview') < sections.indexOf('badges') && sections.indexOf('badges') < sections.indexOf('picker'),
+    `medals are not right below the overall development: ${sections.join(' > ')}`,
+  )
   await page.screenshot({ path: path.join(SHOTS, 'reload-learning.png') })
 })
 
