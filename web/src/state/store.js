@@ -9,6 +9,7 @@ import { student, ensureStudent, applyStudent } from '../learning/identity.js'
 import { activityById, trackById, ACTIVITIES, finalActivityForLevel } from '../learning/curriculum.js'
 import { evaluateActivity, starsFor } from '../learning/validate.js'
 import { buildLearningReport, updateReportIdentification } from '../learning/report.js'
+import { isSessionUnlocked } from '../learning/teacher.js'
 
 export { fileExtension, isPythonFile, normalizeFileName }
 
@@ -1197,7 +1198,18 @@ export function applyLearningBundle(payload) {
   return true
 }
 
+const teacherXpNotices = new Set()
+
 function awardActivity(activity, ctx) {
+  // Teacher mode is for demonstrating and testing: it never changes the
+  // student's XP, stars, badges or achievements on this browser.
+  if (isSessionUnlocked()) {
+    if (!teacherXpNotices.has(activity.id)) {
+      teacherXpNotices.add(activity.id)
+      toast(t('learn.teacher_xp_paused'))
+    }
+    return { first: false, skipped: true }
+  }
   const stars = starsFor(activity, ctx)
   const info = completeActivity(activity, { stars, evidence: ctx.evidence }, stars)
   if (!info.first) return info

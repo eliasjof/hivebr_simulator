@@ -714,6 +714,33 @@ test('teacher keyword gates the panel without storing the plain text', async () 
   teacher.resetTeacher()
 })
 
+test('discreet teacher group phrase is normalized and still keyword-gated', async () => {
+  const teacher = await import('../../src/learning/teacher.js')
+  assert.equal(teacher.TEACHER_GROUP_PHRASE, 'professor ifmg')
+
+  // The class field may carry the phrase with extra text and any casing.
+  assert.equal(teacher.matchesTeacherGroup('professor IFMG'), true)
+  assert.equal(teacher.matchesTeacherGroup('Turma PROFESSOR IFMG 2026'), true)
+  assert.equal(teacher.matchesTeacherGroup('  Professor IFMG  '), true)
+  assert.equal(teacher.matchesTeacherGroup('professora IFMG'), false)
+  assert.equal(teacher.matchesTeacherGroup('professor'), false)
+  assert.equal(teacher.matchesTeacherGroup(''), false)
+  assert.equal(teacher.matchesTeacherGroup(null), false)
+  assert.equal(teacher.matchesTeacherGroup(undefined), false)
+
+  // The phrase only reveals the entry; the configured keyword is still required.
+  teacher.resetTeacher()
+  assert.equal(teacher.teacherSession.unlocked, false)
+  assert.equal(await teacher.setTeacherKey('segredo'), true)
+  assert.equal(teacher.teacherSession.unlocked, true)
+  teacher.lockSession()
+  assert.equal(teacher.teacherSession.unlocked, false)
+  assert.equal(await teacher.unlockTeacher('segredo'), true)
+  assert.equal(teacher.teacherSession.unlocked, true)
+  teacher.resetTeacher()
+  assert.equal(teacher.teacherSession.unlocked, false)
+})
+
 test('teacher roster backup round-trips', async () => {
   const teacher = await import('../../src/learning/teacher.js')
   teacher.resetTeacher()

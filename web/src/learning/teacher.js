@@ -18,6 +18,26 @@ export const ROSTER_FORMAT = 'hivebr-roster'
 export const ROSTER_VERSION = 1
 export const MIN_KEYWORD = 4
 
+// Discreet teacher entry: the class/group field reveals the teacher menu, but
+// the configured keyword is still required. This is a classroom deterrent, not
+// a security boundary: a student with DevTools can bypass local checks.
+export const TEACHER_GROUP_PHRASE = 'professor ifmg'
+
+function normalizeGroup(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+export function matchesTeacherGroup(group) {
+  return normalizeGroup(group).includes(TEACHER_GROUP_PHRASE)
+}
+
+/** Reactive session state shared by the editor, menu and teacher panel. */
+export const teacherSession = reactive({ unlocked: false })
+
 /** Columns exported to the class sheet, in order. */
 export const ROSTER_FIELDS = [
   'id', 'name', 'group', 'xp', 'level', 'activities', 'required', 'stars',
@@ -309,14 +329,12 @@ export function rosterSummary(entries = teacher.students) {
 
 // ---- keyword gate -----------------------------------------------------------
 
-let sessionUnlocked = false
-
 export function isSessionUnlocked() {
-  return sessionUnlocked
+  return teacherSession.unlocked
 }
 
 export function lockSession() {
-  sessionUnlocked = false
+  teacherSession.unlocked = false
 }
 
 /** Sets (or replaces) the keyword and unlocks the current session. */
@@ -326,7 +344,7 @@ export async function setTeacherKey(keyword) {
   teacher.salt = randomHex(8)
   teacher.keyHash = await hashKeyword(`${teacher.salt}:${clean}`)
   teacher.configured = true
-  sessionUnlocked = true
+  teacherSession.unlocked = true
   persist()
   return true
 }
@@ -339,7 +357,7 @@ export async function checkTeacherKey(keyword) {
 
 export async function unlockTeacher(keyword) {
   const ok = await checkTeacherKey(keyword)
-  if (ok) sessionUnlocked = true
+  if (ok) teacherSession.unlocked = true
   return ok
 }
 
@@ -348,7 +366,7 @@ export function clearTeacherKey() {
   teacher.configured = false
   teacher.keyHash = ''
   teacher.salt = ''
-  sessionUnlocked = false
+  teacherSession.unlocked = false
   persist()
 }
 
@@ -361,7 +379,7 @@ export function setTeacherProfile({ name, school } = {}) {
 /** Removes the whole teacher state (keyword and roster). */
 export function resetTeacher() {
   Object.assign(teacher, emptyTeacher())
-  sessionUnlocked = false
+  teacherSession.unlocked = false
   lsRemove(TEACHER_KEY)
 }
 

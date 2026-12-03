@@ -5,6 +5,7 @@
 
 - colocar a identificação das caixa 1, 2, 3 na parede lateral da caixa. adicione o referencial da base {0}. 
 - verificar botaão para gravação das capturas e gerar video 
+- seria possível colocar alguma trava para evitar copiar e colar códigos (por exemplo alunos que usam IA para resolver o problema?) porém para o professor ou quem tiver uma senha destrava isso (deveria ser algo no modo professor, mas que no modo professor não valide para o aluno os pontos xp. finalize o trabalho anterior.
 
 ---
 
@@ -1091,6 +1092,36 @@ Status: **concluída e validada** nesta rodada.
 - Testes Node de currículo, i18n, exemplos e professor passam; o build e o
   `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios.
 
+## Fase 11 — Trava de colagem e modo professor discreto
+
+Status: **concluída e validada** nesta rodada.
+
+- Durante uma atividade ativa da trilha (`learning.activeId`), o editor bloqueia
+  `paste`, arrastar texto de fora (`drop` com `text/*`) e os eventos
+  `beforeinput` do tipo `insertFromPaste`/`insertFromDrop`. Exemplos livres e
+  abas somente leitura continuam normais.
+- O bloqueio é uma barreira de sala de aula, não uma fronteira de segurança:
+  digitar o código ou usar o DevTools ainda contorna a checagem.
+- O professor libera a colagem entrando no modo professor com a palavra-chave já
+  cadastrada. Enquanto a sessão do professor está destravada, o XP, as estrelas,
+  as medalhas e as conquistas **não** são creditados ao aluno; um aviso aparece
+  uma vez por atividade.
+- Ao travar o modo professor (botão do banner do editor ou do painel), a colagem
+  volta a ser bloqueada e o XP volta ao normal.
+- Acesso discreto: o item “Modo professor” fica oculto no menu “Turma” para os
+  alunos. Digitar uma turma que contenha `professor IFMG` (sem diferenciar
+  maiúsculas/acentos) revela o item, mas a palavra-chave cadastrada continua
+  sendo obrigatória. O professor deve configurar a palavra-chave antes de
+  distribuir os dispositivos.
+- O estado da sessão é reativo (`teacherSession`), compartilhado entre o menu, o
+  editor e o painel do professor.
+- Chaves i18n novas em PT/EN: `editor.paste_blocked`, `editor.paste_locked`,
+  `editor.teacher_lock`, `editor.teacher_locked`, `editor.teacher_mode` e
+  `learn.teacher_xp_paused`.
+
+Validação: `node --test "tests/**/*.test.mjs"` 63/63 (incluindo a frase secreta
+normalizada e a sessão reativa do professor) e `npm run build` concluído.
+
 ## Riscos e cuidados
 
 1. **Progresso local**: pode ser perdido ao limpar o navegador; exportar/importar resolve.
@@ -1135,7 +1166,7 @@ Registro histórico da rodada anterior; a validação da Fase 3 está na seção
 
 ## Estado atual do repositório
 
-Fases 1–9 concluídas e validadas. A Fase 5 expandiu o currículo com atividades
+Fases 1–11 concluídas e validadas. A Fase 5 expandiu o currículo com atividades
 contextuais, identidade local e bundles de progresso protegidos; a Fase 6
 adicionou o perfil visível (nome/turma), a sincronização do relatório e o modo
 professor local com planilha da turma; a Fase 7 deu um projeto final com
@@ -1143,8 +1174,11 @@ relatório próprio a cada nível; a Fase 8 acrescentou o nível 5 de manipulado
 com o simulador SCARA 3D, URDF editável, câmera orbital, DH, matrizes
 homogêneas, cinemática direta/inversa e a célula com esteira e eletroímã; a
 Fase 9 trouxe os referenciais DH por junta, os centros J1–J3 e o acabamento
-suave do ombro e do cotovelo. O backend opcional e o refinamento do conteúdo das
-seções dos relatórios continuam como próximos passos.
+suave do ombro e do cotovelo; a Fase 10 dedicou um nível ao seguidor de linha; a
+Fase 11 adicionou a trava de colagem nas atividades, liberada pelo modo
+professor com XP pausado e acesso discreto pela turma. O backend opcional e o
+refinamento do conteúdo das seções dos relatórios continuam como próximos
+passos.
 
 Arquivos principais:
 
