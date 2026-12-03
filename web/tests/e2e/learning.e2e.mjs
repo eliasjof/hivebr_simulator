@@ -72,8 +72,14 @@ async function openLearning() {
   await learningModal.waitFor()
 }
 
-async function startActivity(id) {
+async function selectLevel(level) {
+  await learningModal.locator('select.input').selectOption(String(level))
+  await sleep(200)
+}
+
+async function startActivity(id, level) {
   await openLearning()
+  if (level) await learningModal.locator('select.input').selectOption(String(level))
   const act = learningModal.locator(`.act[data-activity-id="${id}"]`)
   await act.scrollIntoViewIfNeeded()
   await act.locator('button.btn.primary').click()
@@ -88,6 +94,22 @@ async function setEditor(code) {
   await page.keyboard.press('Control+A')
   await page.keyboard.insertText(code)
   await sleep(400)
+}
+
+// Dispatches a real ClipboardEvent on the editor and reports whether it was
+// cancelled. Synthetic events exercise the same DOM handlers as Ctrl+C/Ctrl+X
+// without depending on OS clipboard permissions in the headless browser.
+async function clipboardGuard() {
+  return page.evaluate(() => {
+    const el = document.querySelector('.cm-content')
+    if (!el) return null
+    const fire = (type) => {
+      const event = new ClipboardEvent(type, { bubbles: true, cancelable: true })
+      el.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    return { copy: fire('copy'), cut: fire('cut'), paste: fire('paste') }
+  })
 }
 
 function replaceAll(source, from, to, label) {
@@ -278,7 +300,19 @@ await page.locator('select.speed').selectOption('4')
 
 for (const item of CASES) {
   await test(`level ${item.level}: ${item.id} is editable, runs and completes`, async () => {
-    await startActivity(item.id)
+    await startActivity(item.id, item.level)
+    if (item.id === CASES[0].id) {
+      // In student mode the activity blocks both directions: copying the
+      // template out and pasting an answer in.
+      await page.locator('.cm-content').waitFor()
+      const guard = await clipboardGuard()
+      check(guard && guard.copy && guard.cut && guard.paste, `clipboard is not blocked in the activity: ${JSON.stringify(guard)}`)
+      check(
+        (await page.locator('.toast').filter({ hasText: 'Cópia bloqueada' }).count()) >= 1,
+        'blocking the copy did not warn the student',
+      )
+      check(await page.locator('.banner.clipboard-lock').isVisible(), 'the clipboard lock banner is missing')
+    }
     // The activity must load the right, still-unsolved template. CodeMirror
     // virtualizes long files, so check the active tab name and the file on disk
     // instead of scraping only the visible lines.
@@ -321,6 +355,7 @@ await test('progress and emoji badges survive a reload', async () => {
   await page.locator('.tb').getByRole('button', { name: /^Aprender/ }).click()
   await learningModal.waitFor()
   for (const item of CASES) {
+    await selectLevel(item.level)
     const act = learningModal.locator(`.act[data-activity-id="${item.id}"]`)
     check(await act.locator('.pill.done').count() === 1, `${item.id} is not shown as done`)
   }
@@ -378,8 +413,12 @@ await test('student profile is local, readable and kept when progress is reset',
 
 await test('final report fails the rubric, then passes after the student writes it', async () => {
   await openLearning()
-  const finals = learningModal.locator('.final')
-  check(await finals.count() === 6, `expected one final project per level: ${await finals.count()}/6`)
+  // The level selector shows one final project at a time; walk all six levels.
+  for (let level = 1; level <= 6; level++) {
+    await selectLevel(level)
+    check(await learningModal.locator('.final').count() === 1, `level ${level} should show exactly one final project`)
+  }
+  await selectLevel(4)
   const final = learningModal.locator('.final[data-activity-id="relatorio-final"]')
   check(await final.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'submit must be disabled before the report is written')
 
@@ -396,6 +435,7 @@ await test('final report fails the rubric, then passes after the student writes 
   await sleep(300)
 
   await openLearning()
+  await selectLevel(4)
   const okChecks = learningModal.locator('.final[data-activity-id="relatorio-final"] .rubric li.ok')
   check(await okChecks.count() === 4, `rubric not satisfied after writing: ${await okChecks.count()}/4`)
   const before = await progress()
@@ -532,6 +572,17 @@ async function openTeacher() {
   return modal
 }
 
+// The teacher entry is intentionally hidden from students. Typing the group
+// phrase in the profile reveals it; the keyword is still required afterwards.
+async function revealTeacherMenu() {
+  await page.locator('.mb .chip').click()
+  const modal = page.locator('[role="dialog"][aria-label="Meu perfil"]')
+  await modal.waitFor()
+  await modal.locator('#sp-group').fill('Turma B professor IFMG')
+  await modal.getByRole('button', { name: 'Salvar perfil' }).click()
+  await modal.waitFor({ state: 'detached' })
+}
+
 await test('student chip shows the name and class and opens the profile', async () => {
   await closeLearning()
   const chip = page.locator('.mb .chip')
@@ -577,6 +628,7 @@ await test('changing the class updates the report identification in place', asyn
 })
 
 await test('teacher mode sets a keyword, imports a bundle and exports the class sheet', async () => {
+  await revealTeacherMenu()
   const modal = await openTeacher()
   await modal.locator('#tf-name').fill('Prof. Souza')
   await modal.locator('#tf-school').fill('Escola Modelo')
@@ -636,12 +688,15 @@ await test('teacher panel locks on exit and only unlocks with the keyword', asyn
   await locked.locator('.roster').waitFor()
   check((await locked.locator('.roster tr[data-student-id]').count()) === 1, 'the roster was lost after unlocking')
   await page.screenshot({ path: path.join(SHOTS, 'teacher-unlocked.png') })
+  // Return to student mode so the final projects below can earn XP again.
+  await locked.getByRole('button', { name: 'Sair', exact: true }).click()
   await locked.getByRole('button', { name: 'Fechar' }).click()
   await locked.waitFor({ state: 'detached' })
 })
 
 await test('each level submits its own report without overwriting the previous one', async () => {
   await openLearning()
+  await selectLevel(1)
   const final1 = learningModal.locator('.final[data-activity-id="projeto-final-1"]')
   check(await final1.count() === 1, 'level 1 final project section is missing')
   check(await final1.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'level 1 submit must start disabled')
@@ -657,6 +712,7 @@ await test('each level submits its own report without overwriting the previous o
   await sleep(300)
 
   await openLearning()
+  await selectLevel(1)
   const okChecks = learningModal.locator('.final[data-activity-id="projeto-final-1"] .rubric li.ok')
   check(await okChecks.count() === 4, `level 1 rubric not satisfied: ${await okChecks.count()}/4`)
   const before = await progress()
@@ -673,6 +729,7 @@ await test('each level submits its own report without overwriting the previous o
 
 await test('level 6 line-follower project is submitted through the report', async () => {
   await openLearning()
+  await selectLevel(6)
   const final6 = learningModal.locator('.final[data-activity-id="projeto-final-6"]')
   check(await final6.count() === 1, 'level 6 final project section is missing')
   check(await final6.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'level 6 submit must start disabled')
@@ -688,6 +745,7 @@ await test('level 6 line-follower project is submitted through the report', asyn
   await sleep(300)
 
   await openLearning()
+  await selectLevel(6)
   const okChecks = learningModal.locator('.final[data-activity-id="projeto-final-6"] .rubric li.ok')
   check(await okChecks.count() === 4, `level 6 rubric not satisfied: ${await okChecks.count()}/4`)
   const before = await progress()

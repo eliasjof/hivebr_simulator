@@ -71,27 +71,29 @@ const darkExt = [oneDark, EditorView.theme({ '&': { backgroundColor: 'var(--surf
 const themeExt = () => (store.theme === 'dark' ? darkExt : [])
 const roExt = () => [EditorState.readOnly.of(store.readonly), EditorView.editable.of(!store.readonly)]
 
-// During a learning activity, pasting or dropping text from outside is blocked
-// unless the teacher session is unlocked. This is a classroom deterrent, not a
-// security boundary (DevTools can still inject text).
+// During a learning activity, copying, cutting, pasting or dropping text is
+// blocked unless the teacher session is unlocked. This is a classroom
+// deterrent, not a security boundary (DevTools can still read the document).
 const teacherMode = computed(() => teacherSession.unlocked)
-const pasteLocked = computed(() => !!learning.activeId && !teacherMode.value && !store.readonly)
-function blockPaste(event) {
-  if (!pasteLocked.value) return false
+const clipboardLocked = computed(() => !!learning.activeId && !teacherMode.value && !store.readonly)
+function blockClipboard(event, messageKey) {
+  if (!clipboardLocked.value) return false
   event.preventDefault()
-  toast(t('editor.paste_blocked'), 'warn')
+  toast(t(messageKey), 'warn')
   return true
 }
-const pasteGuard = EditorView.domEventHandlers({
-  paste: blockPaste,
+const clipboardGuard = EditorView.domEventHandlers({
+  copy: (event) => blockClipboard(event, 'editor.copy_blocked'),
+  cut: (event) => blockClipboard(event, 'editor.copy_blocked'),
+  paste: (event) => blockClipboard(event, 'editor.paste_blocked'),
   drop(event) {
     const types = [...(event.dataTransfer?.types || [])]
     if (!types.some((type) => type.startsWith('text/'))) return false
-    return blockPaste(event)
+    return blockClipboard(event, 'editor.paste_blocked')
   },
   beforeinput(event) {
     if (event.inputType !== 'insertFromPaste' && event.inputType !== 'insertFromDrop') return false
-    return blockPaste(event)
+    return blockClipboard(event, 'editor.paste_blocked')
   },
 })
 function leaveTeacherMode() {
@@ -133,7 +135,7 @@ onMounted(() => {
     state: EditorState.create({
       doc: store.code,
       extensions: [
-        basicSetup, pasteGuard, langComp.of(langExt()), indentUnit.of(INDENT),
+        basicSetup, clipboardGuard, langComp.of(langExt()), indentUnit.of(INDENT),
         keymap.of([{ key: 'Tab', run: tabIndent }, { key: 'Shift-Tab', run: indentLess }]),
         EditorView.lineWrapping, baseTheme, errorField, themeComp.of(themeExt()), fontComp.of(fontExt()), roComp.of(roExt()), phrasesComp.of(phrasesExt()),
         EditorView.contentAttributes.of({ 'aria-label': t('editor.aria'), spellcheck: 'false' }),
@@ -298,8 +300,8 @@ const pyKeys = [
       <Icon name="graduation" :size="14" /><span>{{ t('editor.teacher_mode') }}</span>
       <button class="btn sm" @click="leaveTeacherMode">{{ t('editor.teacher_lock') }}</button>
     </div>
-    <div v-else-if="pasteLocked" class="banner paste-lock" role="note">
-      <Icon name="lock" :size="14" /><span>{{ t('editor.paste_locked') }}</span>
+    <div v-else-if="clipboardLocked" class="banner clipboard-lock" role="note">
+      <Icon name="lock" :size="14" /><span>{{ t('editor.clipboard_locked') }}</span>
     </div>
     <div v-if="store.error" class="banner err" role="alert">
       <Icon name="alert" :size="14" />
@@ -379,9 +381,9 @@ const pyKeys = [
 .banner.teacher { background: var(--warn-soft); }
 .banner.teacher > svg { color: var(--warn); flex: none; }
 .banner.teacher span { flex: 1; }
-.banner.paste-lock { background: var(--surface-3); }
-.banner.paste-lock > svg { color: var(--text-muted); flex: none; }
-.banner.paste-lock span { flex: 1; }
+.banner.clipboard-lock { background: var(--surface-3); }
+.banner.clipboard-lock > svg { color: var(--text-muted); flex: none; }
+.banner.clipboard-lock span { flex: 1; }
 .banner.err { background: var(--danger-soft); }
 .banner.err > svg { color: var(--danger); flex: none; }
 .errtxt { flex: 1; min-width: 0; overflow-wrap: anywhere; max-height: 4.2em; overflow: auto; }
