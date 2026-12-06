@@ -1,6 +1,6 @@
 """Atividade: chegar ao alvo com orientacao final.
 
-Alem de chegar a (12, 8), o robo deve terminar apontando para pi/2 (90 graus).
+Alem de chegar a (4.5, 3.0), o robo deve terminar apontando para pi/2 (90 graus).
 O waypoint tem tres componentes: (x, y, theta).
 
 Complete as duas etapas: ir ate o ponto e, depois, girar no lugar ate o angulo
@@ -12,11 +12,11 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (12.0, 8.0, math.pi / 2.0)
+ALVO = (4.5, 3.0, math.pi / 2.0)
 VMAX = 1.0
 KP_DIST = 1.3
 KP_ANG = 3.0
-TOL_POS = 0.10   # m
+TOL_POS = 0.04   # m
 TOL_ANG = 0.05   # rad
 
 
@@ -67,8 +67,8 @@ def rodar(sim, limite=60.0):
 
 if __name__ == "__main__":
     config = load_config("config/default.yaml")
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador_pose)
     sim.set_robot_waypoints(0, [ALVO])

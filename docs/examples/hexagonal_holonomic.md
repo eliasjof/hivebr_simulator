@@ -122,7 +122,7 @@ def servo_controller(robot, world, goal, config, dt, lidar_readings):
 ```yaml
 robot:
   type: hexagonal_holonomic
-  initial_pose: [0.0, 0.0, 0.0]
+  initial_pose: [1.5, 2.5, 0.0]
   radius: 0.3              # L: distance center to wheel (m)
   wheel_radius: 0.05       # r: wheel radius (m)
   max_wheel_speed: 20.0    # Max wheel angular velocity (rad/s)

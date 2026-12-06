@@ -13,7 +13,7 @@ from hivebr import HiveBrAgent, SwarmExperiment
 from hivebr.engine import load_config
 
 # Rota do robô: pontos (x, y) em metros, visitados em ordem.
-ROTA = [(6.0, 2.0), (14.0, 2.0), (14.0, 8.0), (6.0, 8.0)]
+ROTA = [(2.25, 0.75), (5.25, 0.75), (5.25, 3.0), (2.25, 3.0)]
 
 
 def normaliza_angulo(angulo):
@@ -49,7 +49,7 @@ class IrAoWaypoint(HiveBrAgent):
 
 if __name__ == "__main__":
     config = load_config("config/default.yaml")  # relativo ao diretório de trabalho
-    frota = [{"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25}]
+    frota = [{"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075}]
 
     # orientation=False: os waypoints são só posições (x, y).
     exp = SwarmExperiment(robots=frota, backend="navsim2d", config=config, orientation=False)

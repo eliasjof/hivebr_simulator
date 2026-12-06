@@ -19,10 +19,10 @@ import math
 from hivebr.engine import Simulator, load_config
 
 # Retângulo percorrido pelo robô: pontos (x, y) em metros.
-ROTA = [(4.0, 3.0), (16.0, 3.0), (16.0, 9.0), (4.0, 9.0)]
+ROTA = [(1.5, 1.125), (6.0, 1.125), (6.0, 3.375), (1.5, 3.375)]
 GANHO = 1.2               # m/s de velocidade por metro até o alvo
 VELOCIDADE_MAXIMA = 1.5   # m/s
-TOLERANCIA = 0.1          # m; abaixo disso o waypoint é considerado atingido
+TOLERANCIA = 0.038          # m; abaixo disso o waypoint é considerado atingido
 
 
 def controlador_holonomico(robot, world, goal, cfg, dt, lidar_readings=None):
@@ -49,8 +49,8 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["robot"].update({
         "type": "hexagonal_holonomic",   # 3 rodas omnidirecionais a 120°
-        "initial_pose": [4.0, 3.0, 0.0],
-        "radius": 0.3,                   # L: distância do centro até a roda
+        "initial_pose": [1.5, 1.125, 0.0],
+        "radius": 0.112,                   # L: distância do centro até a roda
         "wheel_radius": 0.05,            # r: raio da roda
         "max_wheel_speed": 20.0,         # rad/s
     })

@@ -76,7 +76,7 @@ export function trailVisitsInOrder(trail, points) {
 }
 
 /** Fraction of an arena covered by the trail, on a grid of `cell` metres. */
-export function coverageFraction(trail, { width = 20, height = 12, cell = 1 } = {}) {
+export function coverageFraction(trail, { width = 7.5, height = 5, cell = 0.5 } = {}) {
   const w = Number(width)
   const h = Number(height)
   const size = Number(cell)
@@ -198,9 +198,9 @@ export const GOAL_CHECKS = {
   // Fraction of an arena covered by the trail (agricultural coverage).
   coverage_min: (goal, ctx) => {
     const fraction = coverageFraction(trailOf(ctx), {
-      width: goal.width ?? 20,
-      height: goal.height ?? 12,
-      cell: goal.cell ?? 1,
+      width: goal.width ?? 7.5,
+      height: goal.height ?? 5,
+      cell: goal.cell ?? 0.5,
     })
     return fraction >= (Number(goal.value) || 0)
   },

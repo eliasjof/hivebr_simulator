@@ -1,7 +1,7 @@
 """Activity: kinematics of a holonomic robot (vx and vy).
 
 The hexagonal robot accepts the command {"vx", "vy"}: it moves in any direction
-without turning first. Complete the controller to drive the robot to (12, 8).
+without turning first. Complete the controller to drive the robot to (4.5, 3.0).
 
 Hint: vx and vy should be proportional to dx and dy; clamp the vector norm.
 """
@@ -10,10 +10,10 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (12.0, 8.0)
+ALVO = (4.5, 3.0)
 GANHO = 1.2               # m/s per meter of distance
 VELOCIDADE_MAXIMA = 1.5   # m/s
-TOLERANCIA = 0.10         # m
+TOLERANCIA = 0.038         # m
 
 
 def controlador_holonomico(robot, world, goal, cfg, dt, lidar_readings=None):
@@ -49,12 +49,12 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["robot"].update({
         "type": "hexagonal_holonomic",
-        "initial_pose": [2.0, 2.0, 0.0],
-        "radius": 0.3,
+        "initial_pose": [0.75, 0.75, 0.0],
+        "radius": 0.112,
         "wheel_radius": 0.05,
         "max_wheel_speed": 20.0,
     })
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador_holonomico)
     sim.set_robot_waypoints(0, [(ALVO[0], ALVO[1], math.nan)])

@@ -254,7 +254,9 @@ def test_track_commands():
         f = frame(e, sim)
         lmi = e.host.of("scene")[-1]["lineMap"]
         png = Image.open(io.BytesIO(base64.b64decode(lmi["png_b64"])))
-        check(png.size == (200, 120) and png.getpixel((30, 120 - 1 - 30)) == 0, "line map png orientation")
+        w = int(round(sim.world.width / sim.world.resolution))
+        h = int(round(sim.world.height / sim.world.resolution))
+        check(png.size == (w, h) and png.getpixel((30, h - 1 - 30)) == 0, "line map png orientation")
         cmd(sim, cmd="track_export")
         fm = e.host.of("file")[-1]
         check(fm["name"] == "track.png" and fm["mime"] == "image/png" and base64.b64decode(fm["b64"])[:4] == b"\x89PNG")

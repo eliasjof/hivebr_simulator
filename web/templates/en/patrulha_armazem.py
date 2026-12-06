@@ -15,12 +15,12 @@ import numpy as np
 from hivebr import HiveBrAgent, SwarmExperiment
 from hivebr.engine import load_config
 
-ROTA = [(5.0, 9.0), (11.0, 9.0), (16.0, 5.0), (10.0, 2.0), (2.0, 2.0)]
-PRATELEIRAS = [(8.0, 6.0, 0.6), (14.0, 9.0, 0.5), (13.0, 1.5, 0.5)]
+ROTA = [(1.875, 3.375), (4.125, 3.375), (6.0, 1.875), (3.75, 0.75), (0.75, 0.75)]
+PRATELEIRAS = [(3.0, 2.25, 0.225), (5.25, 3.375, 0.188), (4.875, 0.562, 0.188)]
 VMAX = 0.7
 KP_DIST = 1.2
 KP_ANG = 2.5
-TOLERANCIA = 0.15
+TOLERANCIA = 0.056
 
 
 def normaliza(angulo):
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in PRATELEIRAS]
     config.setdefault("interaction", {})["collision_policy"] = "resolve"
 
-    frota = [{"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25}]
+    frota = [{"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075}]
     exp = SwarmExperiment(robots=frota, backend="navsim2d", config=config,
                           orientation=False, goal_tolerance=TOLERANCIA)
     exp.assign_agent(robot_id=0, agent_class=Patrulha)

@@ -114,10 +114,10 @@ if __name__ == "__main__":
     config["lidar"]["enabled"] = True
 
     fleet = [
-        {"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25},
-        {"id": 1, "type": "differential", "initial_pose": [5.0, 5.0, 0.0], "radius": 0.25},
-        {"id": 2, "type": "differential", "initial_pose": [18.0, 2.0, 0.0], "radius": 0.25},
-        {"id": 3, "type": "differential", "initial_pose": [18.0, 10.0, 0.0], "radius": 0.25},
+        {"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075},
+        {"id": 1, "type": "differential", "initial_pose": [1.875, 1.875, 0.0], "radius": 0.075},
+        {"id": 2, "type": "differential", "initial_pose": [6.75, 0.75, 0.0], "radius": 0.075},
+        {"id": 3, "type": "differential", "initial_pose": [6.75, 3.75, 0.0], "radius": 0.075},
     ]
 
     exp = SwarmExperiment(
@@ -132,14 +132,14 @@ if __name__ == "__main__":
     exp.assign_agent(robot_ids=[1, 2, 3], agent_class=PatrolAgent, sep_gain=0.9)
 
     routes = {
-        0: [(2, 2), (5, 2), (5, 6), (2, 6)],
-        1: [(5, 5), (10, 5), (10, 9), (5, 9)],
-        2: [(18, 2), (15, 2), (15, 6), (18, 6)],
+        0: [(0.75, 0.75), (1.875, 0.75), (1.875, 2.25), (0.75, 2.25)],
+        1: [(1.875, 1.875), (3.75, 1.875), (3.75, 3.375), (1.875, 3.375)],
+        2: [(6.75, 0.75), (5.625, 0.75), (5.625, 2.25), (6.75, 2.25)],
         # B-bot 3 patrols the upper right. Its route must stay clear of B-bot 2:
         # two B-bots heading to the same (or nearly the same) point can never
         # both sit inside the goal tolerance without overlapping, so they would
         # deadlock against each other's separation term.
-        3: [(18, 10), (14, 10), (14, 8), (18, 8)],
+        3: [(6.75, 3.75), (5.25, 3.75), (5.25, 3.0), (6.75, 3.0)],
     }
     for index, points in routes.items():
         exp.assign_route(index, route_with_orientation(points))

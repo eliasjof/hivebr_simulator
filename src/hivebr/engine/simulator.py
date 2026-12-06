@@ -92,26 +92,25 @@ DEFAULT_CONFIG = {
         "panel_width": 300, "title": "NavSim2D"
     },
     "world": {
-        "width": 20.0, "height": 12.0, "grid_size": 1.0, "obstacle_radius": 0.4,
-        "show_origin": True, "show_axes": True, "default_obstacle_radius": 0.4,
+        "width": 7.5, "height": 5.0, "grid_size": 0.5, "obstacle_radius": 0.2,
+        "show_origin": True, "show_axes": True, "default_obstacle_radius": 0.2,
         "obstacles": [
-            [6.0, 5.0, 1.2],
-            [13.163636363636364, 5.709090909090909, 0.4]
+            [5.0, 2.5, 0.25]
         ]
     },
     "camera": {
         "initial_zoom": 1.0, "min_zoom": 0.25, "max_zoom": 8.0,
-        "zoom_step": 1.1, "margin_x": 1.0, "margin_y": 1.0
+        "zoom_step": 1.1, "margin_x": 0.5, "margin_y": 0.5
     },
     "robot": {
         "type": "differential",
-        "initial_pose": [2.5, 2.5, 0.0],
-        "radius": 0.1375, "length": 0.39, "width": 0.275, "wheel_base": 0.285,
+        "initial_pose": [1.5, 2.5, 0.0],
+        "radius": 0.075, "length": 0.15, "width": 0.12, "wheel_base": 0.1,
         "max_speed": 3.0, "max_omega": 4.0, "max_steer": 0.52,
         "path_max_length": 4000, "tau_v": 0.2
     },
     "lidar": {
-        "enabled": False, "num_rays": 101, "range": 12.0, "fov_deg": 360
+        "enabled": False, "num_rays": 101, "range": 5.0, "fov_deg": 360
     },
     "waypoints": {
         "goal_tolerance": 0.5,
@@ -312,6 +311,7 @@ class Simulator:
 
         # CARREGA CENA
         self.load_scene_from_config()
+        self._fit_world_to_content()
 
         self.controller = controller
         self.fleet_controller = fleet_controller
@@ -369,11 +369,56 @@ class Simulator:
     def set_robot_waypoints(self, robot_index: int, points):
         self.waypoint_managers[robot_index].waypoints = list(points)
         self.waypoint_managers[robot_index].current_index = 0
+        self._fit_world_to_content()
 
     def robot_goal(self, robot_index: int):
         return self.waypoint_managers[robot_index].get_current_waypoint()
 
     
+
+    def _fit_world_to_content(self, margin: float = 0.2):
+        """Grow the world when robots, waypoints or obstacles fall outside it.
+
+        The default arena is 7.5 x 5 m. Scenes saved by older versions (or by
+        user scripts) may still place robots, waypoints or obstacles outside
+        that area; expanding the world to the content keeps them fully visible
+        instead of cropping them at the default border.
+        """
+        max_x = 0.0
+        max_y = 0.0
+
+        for robot in self.robots:
+            radius = float(getattr(robot, "radius", 0.0))
+            max_x = max(max_x, float(getattr(robot, "x", 0.0)) + radius)
+            max_y = max(max_y, float(getattr(robot, "y", 0.0)) + radius)
+        for obs in self.world.obstacles:
+            radius = float(obs[2]) if len(obs) > 2 else 0.0
+            max_x = max(max_x, float(obs[0]) + radius)
+            max_y = max(max_y, float(obs[1]) + radius)
+        for recharge in self.world.recharge_places:
+            radius = float(recharge[2]) if len(recharge) > 2 else 0.0
+            max_x = max(max_x, float(recharge[0]) + radius)
+            max_y = max(max_y, float(recharge[1]) + radius)
+        for manager in self.waypoint_managers:
+            for wp in manager.waypoints:
+                max_x = max(max_x, float(wp[0]))
+                max_y = max(max_y, float(wp[1]))
+
+        if max_x <= self.world.width + 1e-9 and max_y <= self.world.height + 1e-9:
+            return
+
+        new_width = max(float(self.world.width), max_x + margin)
+        new_height = max(float(self.world.height), max_y + margin)
+
+        self.world.width = new_width
+        self.world.height = new_height
+        self.config.setdefault("world", {})["width"] = new_width
+        self.config["world"]["height"] = new_height
+        camera = getattr(self, "camera", None)
+        if camera is not None:
+            camera.world_width = new_width
+            camera.world_height = new_height
+            camera.compute_scale()
 
     def load_scene_from_config(self):
         # -----------------------------

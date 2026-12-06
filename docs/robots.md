@@ -420,13 +420,13 @@ window:
   title: "HiveBr Simulator - Hexagonal Holonomic"
 
 world:
-  width: 20.0
-  height: 12.0
-  grid_size: 1.0
+  width: 7.5
+  height: 5.0
+  grid_size: 0.5
 
 robot:
   type: hexagonal_holonomic
-  initial_pose: [0.0, 0.0, 0.0]
+  initial_pose: [1.5, 2.5, 0.0]
   radius: 0.3              # Robot radius (L)
   wheel_radius: 0.05       # Wheel radius (r)
   max_wheel_speed: 20.0    # Max wheel angular velocity (rad/s)
@@ -445,10 +445,9 @@ waypoints:
   define_orientation: true
   show_tolerance_circle: true
   points:
-    - [3.0, 2.0]
-    - [5.0, -1.0]
-    - [-2.0, -2.0]
-    - [0.0, 0.0]
+    - [5.25, 3.75]
+    - [5.25, 1.0]
+    - [1.5, 1.0]
 
 gui:
   sliders:

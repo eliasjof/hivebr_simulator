@@ -19,10 +19,10 @@ import math
 from hivebr.engine import Simulator, load_config
 
 # Rectangle driven by the robot: (x, y) points in metres.
-ROTA = [(4.0, 3.0), (16.0, 3.0), (16.0, 9.0), (4.0, 9.0)]
+ROTA = [(1.5, 1.125), (6.0, 1.125), (6.0, 3.375), (1.5, 3.375)]
 GANHO = 1.2               # m/s of speed per metre to the target
 VELOCIDADE_MAXIMA = 1.5   # m/s
-TOLERANCIA = 0.1          # m; below this the waypoint counts as reached
+TOLERANCIA = 0.038          # m; below this the waypoint counts as reached
 
 
 def controlador_holonomico(robot, world, goal, cfg, dt, lidar_readings=None):
@@ -49,8 +49,8 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["robot"].update({
         "type": "hexagonal_holonomic",   # 3 omnidirectional wheels at 120°
-        "initial_pose": [4.0, 3.0, 0.0],
-        "radius": 0.3,                   # L: distance from the centre to a wheel
+        "initial_pose": [1.5, 1.125, 0.0],
+        "radius": 0.112,                   # L: distance from the centre to a wheel
         "wheel_radius": 0.05,            # r: wheel radius
         "max_wheel_speed": 20.0,         # rad/s
     })

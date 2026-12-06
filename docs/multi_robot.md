@@ -11,9 +11,9 @@ block and may carry a render `color`.
 
 ```yaml
 robots:
-  - { id: 0, type: differential, initial_pose: [2.0, 2.0, 0.0], radius: 0.25 }
-  - { id: 1, type: differential, initial_pose: [5.0, 5.0, 0.0], radius: 0.25 }
-  - { id: 2, type: ackermann,    initial_pose: [18.0, 2.0, 0.0] }
+  - { id: 0, type: differential, initial_pose: [0.75, 0.75, 0.0], radius: 0.075 }
+  - { id: 1, type: differential, initial_pose: [1.875, 1.875, 0.0], radius: 0.075 }
+  - { id: 2, type: ackermann,    initial_pose: [6.75, 0.75, 0.0] }
 ```
 
 If `robots` is omitted, the engine builds one B-bot from `robot`.
@@ -35,7 +35,7 @@ If `robots` is omitted, the engine builds one B-bot from `robot`.
 ### Helpers
 
 ```python
-sim.set_robot_waypoints(1, [[10, 5, 0.0], [10, 9, 0.0]])   # route for B-bot 1
+sim.set_robot_waypoints(1, [[3.75, 1.875, 0.0], [3.75, 3.375, 0.0]])   # route for B-bot 1
 sim.robot_goal(1)                                          # current waypoint
 sim.select_robot(1)                                        # programmatic selection
 sim.go_to_recharge_place(id=0, robot_index=2)

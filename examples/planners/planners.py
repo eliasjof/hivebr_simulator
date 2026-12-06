@@ -40,7 +40,7 @@ class RRTPlanner(BasePlanner):
     goal_tolerance   : distância para declarar que chegou ao goal (m)
     """
 
-    def __init__(self, bounds, robot_radius=0.3, seed=None,
+    def __init__(self, bounds, robot_radius=0.075, seed=None,
                  step_size=0.5, max_iter=2000,
                  goal_sample_rate=0.1, goal_tolerance=0.5):
         super().__init__(bounds, robot_radius, seed)
@@ -114,7 +114,7 @@ class RRTStarPlanner(BasePlanner):
     goal_sample_rate / goal_tolerance : igual ao RRT
     """
 
-    def __init__(self, bounds, robot_radius=0.3, seed=None,
+    def __init__(self, bounds, robot_radius=0.075, seed=None,
                  step_size=0.5, max_iter=2000, rewire_radius=1.0,
                  goal_sample_rate=0.1, goal_tolerance=0.5):
         super().__init__(bounds, robot_radius, seed)
@@ -208,7 +208,7 @@ class PRMPlanner(BasePlanner):
     k_neighbors  : conexões por nó
     """
 
-    def __init__(self, bounds, robot_radius=0.3, seed=None,
+    def __init__(self, bounds, robot_radius=0.075, seed=None,
                  n_samples=500, k_neighbors=10):
         super().__init__(bounds, robot_radius, seed)
         self.n_samples   = n_samples
@@ -305,7 +305,7 @@ class BITStarPlanner(BasePlanner):
     goal_tolerance: distância para declarar goal atingido (m)
     """
 
-    def __init__(self, bounds, robot_radius=0.3, seed=None,
+    def __init__(self, bounds, robot_radius=0.075, seed=None,
                  batch_size=200, max_iter=20, goal_tolerance=0.5):
         super().__init__(bounds, robot_radius, seed)
         self.batch_size    = batch_size

@@ -177,7 +177,7 @@ if __name__ == "__main__":
 
     sim.set_using_orientation(True)  # Enable orientation control
     # Goal tolerance comes from config/default.yaml (`waypoints.goal_tolerance`).
-    sim.robot.radius = 0.3
+    sim.robot.radius = 0.075
     # points = np.array([[13.78774011, 17.80954127],
     #    [11.40046318, 18.29715419],
     #    [10.74931352, 19.70334332],
@@ -220,8 +220,8 @@ if __name__ == "__main__":
     #    [16.88791677, 17.02181214],
     #    [13.78774011, 17.80954127]])
     
-    points = np.array([[5,7],
-       [8,1], [0,0], [6, 5], [9, 1]])
+    points = np.array([[1.875, 2.625],
+       [3.0, 0.375], [0, 0], [2.25, 1.875], [3.375, 0.375]])
     points_o = []
     for p, p1 in zip(points, points[1:]):
         theta = np.arctan2(p1[1]-p[1], p1[0]-p[0])
@@ -240,7 +240,7 @@ if __name__ == "__main__":
     
     sim.robot.set_battery_parameters(c_idle=0.1, c_v=4.0, c_w=1.0, critical_battery=50, working_battery=90)
 
-    list_recharge_places = [[3, 3], [5,5], [9,9]]
+    list_recharge_places = [[1.125, 1.125], [1.875,1.875], [3.375,3.375]]
     for rp in list_recharge_places:
         sim.world.recharge_places.append(rp)
     

@@ -96,10 +96,10 @@ if __name__ == "__main__":
     # Fleet definition: each entry overrides the default robot config
     # ------------------------------------------------------------------
     config["robots"] = [
-        {"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25},
-        {"id": 1, "type": "differential", "initial_pose": [5.0, 5.0, 0.0], "radius": 0.25},
-        {"id": 2, "type": "differential", "initial_pose": [18.0, 2.0, 0.0], "radius": 0.25},
-        {"id": 3, "type": "differential", "initial_pose": [18.0, 10.0, 0.0], "radius": 0.25},
+        {"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075},
+        {"id": 1, "type": "differential", "initial_pose": [1.875, 1.875, 0.0], "radius": 0.075},
+        {"id": 2, "type": "differential", "initial_pose": [6.75, 0.75, 0.0], "radius": 0.075},
+        {"id": 3, "type": "differential", "initial_pose": [6.75, 3.75, 0.0], "radius": 0.075},
     ]
 
     # Robot-robot interaction policy
@@ -125,10 +125,10 @@ if __name__ == "__main__":
     # One patrol route per B-bot
     # ------------------------------------------------------------------
     routes = {
-        0: [(2, 2), (5, 2), (5, 6), (2, 6)],
-        1: [(5, 5), (10, 5), (10, 9), (5, 9)],
-        2: [(18, 2), (15, 2), (15, 6), (18, 6)],
-        3: [(18, 10), (14, 10), (14, 6), (18, 6)],
+        0: [(0.75, 0.75), (1.875, 0.75), (1.875, 2.25), (0.75, 2.25)],
+        1: [(1.875, 1.875), (3.75, 1.875), (3.75, 3.375), (1.875, 3.375)],
+        2: [(6.75, 0.75), (5.625, 0.75), (5.625, 2.25), (6.75, 2.25)],
+        3: [(6.75, 3.75), (5.25, 3.75), (5.25, 2.25), (6.75, 2.25)],
     }
     for index, points in routes.items():
         sim.set_robot_waypoints(index, route_with_orientation(points))
@@ -138,7 +138,7 @@ if __name__ == "__main__":
         robot.set_battery_parameters(c_idle=0.1, c_v=4.0, c_w=1.0, critical_battery=50, working_battery=90)
 
     serial = 0
-    for rp in [[3, 3], [5, 5], [9, 9], [16, 3], [16, 9]]:
+    for rp in [[1.125, 1.125], [1.875, 1.875], [3.375, 3.375], [6.0, 1.125], [6.0, 3.375]]:
         sim.world.recharge_places.append(np.array([rp[0], rp[1], 0.0]))
 
     print(f"Fleet ready: {sim.num_robots} B-bots. Keys 1..{sim.num_robots} select a robot.")

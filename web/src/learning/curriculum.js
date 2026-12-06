@@ -153,11 +153,11 @@ export const ACTIVITIES = [
       {
         kind: 'visit_points',
         points: [
-          { x: 5, y: 9, tolerance: 0.7 },
-          { x: 11, y: 9, tolerance: 0.7 },
-          { x: 16, y: 5, tolerance: 0.7 },
-          { x: 10, y: 2, tolerance: 0.7 },
-          { x: 2, y: 2, tolerance: 0.7 },
+          { x: 1.875, y: 3.375, tolerance: 0.262 },
+          { x: 4.125, y: 3.375, tolerance: 0.262 },
+          { x: 6, y: 1.875, tolerance: 0.262 },
+          { x: 3.75, y: 0.75, tolerance: 0.262 },
+          { x: 0.75, y: 0.75, tolerance: 0.262 },
         ],
       },
       { kind: 'no_collision' },
@@ -165,7 +165,7 @@ export const ACTIVITIES = [
     ],
     starGoals: [
       { kind: 'time_max', value: 35 },
-      { kind: 'path_length_max', value: 36 },
+      { kind: 'path_length_max', value: 13.5 },
     ],
   },
   {
@@ -257,13 +257,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.holonomico_vxvy.hint1', 'learn.act.holonomico_vxvy.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 12, y: 8, tolerance: 0.4 },
+      { kind: 'reach_goal', x: 4.5, y: 3, tolerance: 0.15 },
       { kind: 'time_max', value: 25 },
       { kind: 'no_collision' },
     ],
     starGoals: [
       { kind: 'time_max', value: 18 },
-      { kind: 'path_length_max', value: 15 },
+      { kind: 'path_length_max', value: 5.625 },
     ],
   },
   {
@@ -279,11 +279,11 @@ export const ACTIVITIES = [
     hints: ['learn.act.diferencial_vomega.hint1', 'learn.act.diferencial_vomega.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 14, y: 6, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 5.25, y: 2.25, tolerance: 0.188 },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 15 },
+      { kind: 'path_length_max', value: 5.625 },
       { kind: 'time_max', value: 25 },
     ],
   },
@@ -300,13 +300,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.chegar_alvo.hint1', 'learn.act.chegar_alvo.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 12, y: 9, tolerance: 0.35 },
+      { kind: 'reach_goal', x: 4.5, y: 3.375, tolerance: 0.131 },
       { kind: 'time_max', value: 30 },
       { kind: 'no_collision' },
     ],
     starGoals: [
       { kind: 'time_max', value: 22 },
-      { kind: 'path_length_max', value: 16 },
+      { kind: 'path_length_max', value: 6 },
     ],
   },
   {
@@ -326,7 +326,7 @@ export const ACTIVITIES = [
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 40 },
+      { kind: 'lap_time_max', value: 72 },
       { kind: 'line_error_max', value: 0.55 },
     ],
   },
@@ -347,7 +347,7 @@ export const ACTIVITIES = [
       { kind: 'line_error_max', value: 0.30 },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 35 },
+      { kind: 'lap_time_max', value: 63 },
       { kind: 'line_error_max', value: 0.26 },
     ],
   },
@@ -369,7 +369,7 @@ export const ACTIVITIES = [
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 35 },
+      { kind: 'lap_time_max', value: 63 },
       { kind: 'line_error_max', value: 0.28 },
     ],
     optional: true,
@@ -390,8 +390,8 @@ export const ACTIVITIES = [
       { kind: 'finish_lap', laps: 1 },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 30 },
-      { kind: 'lap_time_max', value: 20 },
+      { kind: 'lap_time_max', value: 54 },
+      { kind: 'lap_time_max', value: 36 },
     ],
   },
   {
@@ -425,12 +425,12 @@ export const ACTIVITIES = [
     goals: [
       { kind: 'run_ok' },
       { kind: 'console_has', text: 'TUDO CERTO' },
-      { kind: 'reach_goal', x: 12, y: 8, tolerance: 0.4 },
+      { kind: 'reach_goal', x: 4.5, y: 3, tolerance: 0.15 },
       { kind: 'no_collision' },
     ],
     starGoals: [
       { kind: 'time_max', value: 30 },
-      { kind: 'path_length_max', value: 18 },
+      { kind: 'path_length_max', value: 6.75 },
     ],
   },
   {
@@ -446,13 +446,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.estacionar_doca.hint1', 'learn.act.estacionar_doca.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 16, y: 6, tolerance: 0.2 },
-      { kind: 'orientation_error_max', x: 16, y: 6, theta: Math.PI, tolerance: 0.2, value: 0.1 },
+      { kind: 'reach_goal', x: 6, y: 2.25, tolerance: 0.075 },
+      { kind: 'orientation_error_max', x: 6, y: 2.25, theta: Math.PI, tolerance: 0.075, value: 0.1 },
       { kind: 'no_collision' },
       { kind: 'time_max', value: 50 },
     ],
     starGoals: [
-      { kind: 'orientation_error_max', x: 16, y: 6, theta: Math.PI, tolerance: 0.2, value: 0.05 },
+      { kind: 'orientation_error_max', x: 6, y: 2.25, theta: Math.PI, tolerance: 0.075, value: 0.05 },
       { kind: 'time_max', value: 40 },
     ],
   },
@@ -474,7 +474,7 @@ export const ACTIVITIES = [
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 35 },
+      { kind: 'lap_time_max', value: 63 },
       { kind: 'line_error_max', value: 0.26 },
     ],
   },
@@ -495,8 +495,8 @@ export const ACTIVITIES = [
       { kind: 'line_error_max', value: 0.25 },
     ],
     starGoals: [
-      { kind: 'lap_time_max', value: 35 },
-      { kind: 'lap_time_max', value: 28 },
+      { kind: 'lap_time_max', value: 63 },
+      { kind: 'lap_time_max', value: 50 },
     ],
     optional: true,
   },
@@ -533,12 +533,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.chegar_alvo_orientacao.hint1', 'learn.act.chegar_alvo_orientacao.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 12, y: 8, tolerance: 0.35 },
-      { kind: 'orientation_error_max', x: 12, y: 8, theta: Math.PI / 2, tolerance: 0.35, value: 0.175 },
+      { kind: 'reach_goal', x: 4.5, y: 3, tolerance: 0.131 },
+      { kind: 'orientation_error_max', x: 4.5, y: 3, theta: Math.PI / 2, tolerance: 0.131, value: 0.175 },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'orientation_error_max', x: 12, y: 8, theta: Math.PI / 2, tolerance: 0.35, value: 0.087 },
+      { kind: 'orientation_error_max', x: 4.5, y: 3, theta: Math.PI / 2, tolerance: 0.131, value: 0.087 },
       { kind: 'time_max', value: 35 },
     ],
   },
@@ -555,13 +555,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.apf_lidar.hint1', 'learn.act.apf_lidar.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 6, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 2.25, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'time_max', value: 45 },
     ],
     starGoals: [
       { kind: 'time_max', value: 35 },
-      { kind: 'path_length_max', value: 22 },
+      { kind: 'path_length_max', value: 8.25 },
     ],
   },
   {
@@ -577,12 +577,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.apf_minimo_local.hint1'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 6, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 2.25, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'time_max', value: 40 },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 20 },
+      { kind: 'path_length_max', value: 7.5 },
     ],
     optional: true,
   },
@@ -599,13 +599,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.apf_tunel.hint1', 'learn.act.apf_tunel.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 18, y: 6, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.75, y: 2.25, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'time_max', value: 60 },
     ],
     starGoals: [
       { kind: 'time_max', value: 45 },
-      { kind: 'path_length_max', value: 30 },
+      { kind: 'path_length_max', value: 11.25 },
     ],
   },
   {
@@ -621,7 +621,7 @@ export const ACTIVITIES = [
     hints: ['learn.act.lidar_filtro.hint1', 'learn.act.lidar_filtro.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 6, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 2.25, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'console_has', text: 'filtradas=' },
     ],
@@ -643,12 +643,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.grid_bfs.hint1', 'learn.act.grid_bfs.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 9, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 3.375, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'console_has', text: 'caminho=' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 22 },
+      { kind: 'path_length_max', value: 8.25 },
       { kind: 'time_max', value: 30 },
     ],
   },
@@ -665,12 +665,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.grid_astar.hint1', 'learn.act.grid_astar.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 9, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 3.375, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'console_has', text: 'expandidos=' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 22 },
+      { kind: 'path_length_max', value: 8.25 },
       { kind: 'time_max', value: 30 },
     ],
   },
@@ -687,12 +687,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.rrt.hint1', 'learn.act.rrt.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 9, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 3.375, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'figure_min', min: 1 },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 24 },
+      { kind: 'path_length_max', value: 9 },
       { kind: 'time_max', value: 35 },
     ],
   },
@@ -709,13 +709,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.rrt_star.hint1', 'learn.act.rrt_star.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 9, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 3.375, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'figure_min', min: 1 },
       { kind: 'console_has', text: 'otimizado=True' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 21 },
+      { kind: 'path_length_max', value: 7.875 },
       { kind: 'time_max', value: 35 },
     ],
   },
@@ -732,13 +732,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.curvas_parametricas.hint1'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 17, y: 9, tolerance: 0.5 },
+      { kind: 'reach_goal', x: 6.375, y: 3.375, tolerance: 0.188 },
       { kind: 'no_collision' },
       { kind: 'figure_min', min: 1 },
-      { kind: 'path_length_max', value: 23 },
+      { kind: 'path_length_max', value: 8.625 },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 19 },
+      { kind: 'path_length_max', value: 7.125 },
       { kind: 'time_max', value: 35 },
     ],
   },
@@ -757,12 +757,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.planejamento_armazem.hint1', 'learn.act.planejamento_armazem.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 18, y: 9, tolerance: 0.6 },
+      { kind: 'reach_goal', x: 6.75, y: 3.375, tolerance: 0.225 },
       { kind: 'no_collision' },
       { kind: 'console_has', text: 'caminho=' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 28 },
+      { kind: 'path_length_max', value: 10.5 },
       { kind: 'time_max', value: 45 },
     ],
   },
@@ -779,13 +779,13 @@ export const ACTIVITIES = [
     hints: ['learn.act.cobertura_agricola.hint1', 'learn.act.cobertura_agricola.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'coverage_min', width: 20, height: 12, cell: 1, value: 0.4 },
-      { kind: 'min_travel', value: 30 },
+      { kind: 'coverage_min', width: 7.5, height: 5, cell: 0.375, value: 0.4 },
+      { kind: 'min_travel', value: 11.25 },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'coverage_min', width: 20, height: 12, cell: 1, value: 0.5 },
-      { kind: 'path_length_max', value: 80 },
+      { kind: 'coverage_min', width: 7.5, height: 5, cell: 0.375, value: 0.5 },
+      { kind: 'path_length_max', value: 36 },
     ],
   },
   {
@@ -801,12 +801,12 @@ export const ACTIVITIES = [
     hints: ['learn.act.replanejamento.hint1', 'learn.act.replanejamento.hint2'],
     goals: [
       { kind: 'run_ok' },
-      { kind: 'reach_goal', x: 18, y: 9, tolerance: 0.6 },
+      { kind: 'reach_goal', x: 6.75, y: 3.375, tolerance: 0.225 },
       { kind: 'console_has', text: 'replanejado=' },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 26 },
+      { kind: 'path_length_max', value: 9.75 },
       { kind: 'time_max', value: 45 },
     ],
   },
@@ -825,20 +825,20 @@ export const ACTIVITIES = [
       { kind: 'run_ok' },
       {
         kind: 'points_covered',
-        tolerance: 0.6,
+        tolerance: 0.225,
         points: [
-          { x: 4, y: 2 }, { x: 4, y: 6 }, { x: 2, y: 8 },
-          { x: 7, y: 6 }, { x: 7, y: 9 }, { x: 4, y: 9 },
-          { x: 12, y: 6 }, { x: 12, y: 9 }, { x: 15, y: 9 },
-          { x: 17, y: 6 }, { x: 14, y: 6 }, { x: 14, y: 2 },
+          { x: 1.5, y: 0.75 }, { x: 1.5, y: 2.25 }, { x: 0.75, y: 3 },
+          { x: 2.625, y: 2.25 }, { x: 2.625, y: 3.375 }, { x: 1.5, y: 3.375 },
+          { x: 4.5, y: 2.25 }, { x: 4.5, y: 3.375 }, { x: 5.625, y: 3.375 },
+          { x: 6.375, y: 2.25 }, { x: 5.25, y: 2.25 }, { x: 5.25, y: 0.75 },
         ],
       },
       { kind: 'robot_count', n: 4 },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 16 },
-      { kind: 'min_travel', value: 7 },
+      { kind: 'path_length_max', value: 6 },
+      { kind: 'min_travel', value: 2.625 },
     ],
   },
   {
@@ -857,18 +857,18 @@ export const ACTIVITIES = [
       {
         kind: 'robot_reach',
         targets: [
-          { x: 8, y: 4, tolerance: 0.6 },
-          { x: 8, y: 8, tolerance: 0.6 },
-          { x: 12, y: 4, tolerance: 0.6 },
-          { x: 12, y: 8, tolerance: 0.6 },
+          { x: 3, y: 1.5, tolerance: 0.225 },
+          { x: 3, y: 3, tolerance: 0.225 },
+          { x: 4.5, y: 1.5, tolerance: 0.225 },
+          { x: 4.5, y: 3, tolerance: 0.225 },
         ],
       },
       { kind: 'robot_count', n: 4 },
       { kind: 'no_collision' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 10 },
-      { kind: 'min_travel', value: 5 },
+      { kind: 'path_length_max', value: 3.75 },
+      { kind: 'min_travel', value: 1.875 },
     ],
   },
   {
@@ -887,19 +887,19 @@ export const ACTIVITIES = [
       {
         kind: 'visit_points',
         points: [
-          { x: 5, y: 9, tolerance: 0.7 },
-          { x: 10, y: 2, tolerance: 0.7 },
-          { x: 15, y: 9, tolerance: 0.7 },
-          { x: 18, y: 4, tolerance: 0.7 },
+          { x: 1.875, y: 3.375, tolerance: 0.262 },
+          { x: 3.75, y: 0.75, tolerance: 0.262 },
+          { x: 5.625, y: 3.375, tolerance: 0.262 },
+          { x: 6.75, y: 1.5, tolerance: 0.262 },
         ],
       },
-      { kind: 'reach_goal', x: 18, y: 4, tolerance: 0.7 },
+      { kind: 'reach_goal', x: 6.75, y: 1.5, tolerance: 0.262 },
       { kind: 'no_collision' },
       { kind: 'file_exists', path: 'entrega.csv' },
       { kind: 'console_has', text: 'ENTREGA CONCLUIDA' },
     ],
     starGoals: [
-      { kind: 'path_length_max', value: 40 },
+      { kind: 'path_length_max', value: 15 },
       { kind: 'time_max', value: 90 },
     ],
   },

@@ -16,35 +16,35 @@ window:
   title: "hivebr"
 
 world:
-  width: 20.0
-  height: 12.0
-  grid_size: 1.0
-  obstacle_radius: 0.4
+  width: 7.5
+  height: 5.0
+  grid_size: 0.5
+  obstacle_radius: 0.2
   show_origin: true
   show_axes: true
   show_inflation: true
   # map_image: "maze.png"     # optional occupancy-grid map
   # resolution: 0.1           # metres per pixel
   recharge_places:
-    - [3, 3]
-    - [5, 5]
+    - [2, 2]
+    - [5, 3]
 
 camera:
   initial_zoom: 1.0
   min_zoom: 0.25
   max_zoom: 8.0
   zoom_step: 1.1
-  margin_x: 1.0
-  margin_y: 1.0
+  margin_x: 0.5
+  margin_y: 0.5
 
 # Default B-bot (used directly for N = 1, and as base for the fleet)
 robot:
   type: differential
-  initial_pose: [2.5, 2.5, 0.0]
-  radius: 0.1375
-  length: 0.39
-  width: 0.275
-  wheel_base: 0.285
+  initial_pose: [1.5, 2.5, 0.0]
+  radius: 0.075
+  length: 0.15
+  width: 0.12
+  wheel_base: 0.1
   max_speed: 3.0
   max_omega: 4.0
   max_steer: 0.52
@@ -53,14 +53,14 @@ robot:
 
 # Optional fleet: each entry overrides `robot` and may carry a color
 robots:
-  - { id: 0, type: differential, initial_pose: [2.0, 2.0, 0.0], radius: 0.25 }
-  - { id: 1, type: differential, initial_pose: [5.0, 5.0, 0.0], radius: 0.25,
+  - { id: 0, type: differential, initial_pose: [0.75, 0.75, 0.0], radius: 0.075 }
+  - { id: 1, type: differential, initial_pose: [1.875, 1.875, 0.0], radius: 0.075,
       color: [220, 20, 60] }
 
 lidar:
   enabled: false
   num_rays: 101
-  range: 12.0
+  range: 5.0
   fov_deg: 360
 
 # Gaussian actuation noise on the commanded velocities

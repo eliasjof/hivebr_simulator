@@ -16,7 +16,7 @@ from hivebr.engine.geometry import clamp
 
 def gera_pista(semente=7):
     """Desenha a pista na imagem e devolve os pontos do centro da linha (m)."""
-    res = 0.005  # metros por pixel; pista de 4 m x 3 m
+    res = 0.005  # metros por pixel; pista de 7,5 m x 5 m
     rng = np.random.default_rng(semente)
     t = np.linspace(0.0, 2.0 * np.pi, 2000, endpoint=False)
     raio = np.ones_like(t)
@@ -25,13 +25,13 @@ def gera_pista(semente=7):
         fase = rng.uniform(0.0, 2.0 * np.pi)
         raio += amplitude * np.cos(k * t + fase)
     raio = np.clip(raio, 0.75, 1.05)
-    xs = 2.0 + 1.44 * raio * np.cos(t)  # centro (2, 1.5) m; raios 1.44 m e 1.08 m
-    ys = 1.5 + 1.08 * raio * np.sin(t)
+    xs = 3.75 + 2.7 * raio * np.cos(t)  # centro (3.75, 2.5) m; raios 2.7 m e 1.8 m
+    ys = 2.5 + 1.8 * raio * np.sin(t)
 
     # Na imagem a linha 0 fica no topo (maior y do mundo): o eixo y é invertido.
-    h_px = round(3.0 / res)
+    h_px = round(5.0 / res)
     pontos = [(x / res, (h_px - 1) - y / res) for x, y in zip(xs, ys)]
-    imagem = Image.new("RGB", (round(4.0 / res), h_px), (255, 255, 255))
+    imagem = Image.new("RGB", (round(7.5 / res), h_px), (255, 255, 255))
     ImageDraw.Draw(imagem).line(pontos + [pontos[0]], fill=(0, 0, 0), width=4, joint="curve")  # linha de 2 cm
     imagem.save("config/line_track.png")
     return np.column_stack([xs, ys])

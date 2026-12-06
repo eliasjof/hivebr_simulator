@@ -7,6 +7,12 @@
 - verificar botaão para gravação das capturas e gerar video — concluído
 -
 - ainda há um erro no momemnto de colapsar e retornar a aba de relatórios, corrija. — concluído
+- 
+- coloque como padrão a tela da simulação para em torno de 7.5m x 5m para visualizar melhor os robôs, dessa forma diminua o grid. No final o espaço que tenho para os robôs é pequeno em torno de 15cm. ajuste para ficar melhor.
+continue o que estava sendo feito
+
+
+- é neessário no modo aluno do aprender bloquear o usuário clicar com o botão direito do mouse (pois aparece a opção de copiar, colar e enviar para a IA)
 ---
 
 # Plano: organização dos exemplos + gamificação educacional
@@ -525,6 +531,10 @@ Status: **concluída e validada**.
 Os valores foram medidos com as soluções de referência no harness Python e
 ajustados para exigir a modificação do código sem punir pequenas variações de
 controlador.
+
+> **Nota:** os comprimentos desta tabela foram calibrados na arena anterior de
+> 20 m × 12 m. Com a arena padrão de 7,5 m × 5 m, os limiares espaciais foram
+> reescalados por 0,375 (por exemplo, 22 m passou a 8,25 m).
 
 | Atividade | Métrica | Limiar |
 |---|---|---|

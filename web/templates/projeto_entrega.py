@@ -1,6 +1,6 @@
 """Atividade: projeto final de entrega autonoma.
 
-O robo de entrega parte de (2, 2) e deve visitar as paradas de ENTREGAS na
+O robo de entrega parte de (0.75, 0.75) e deve visitar as paradas de ENTREGAS na
 ordem, desviando das caixas com o LiDAR. Complete forca_repulsiva() e a parte
 angular de controle_entrega(). Ao terminar a rota, o script grava entrega.csv e
 entrega.png e imprime ENTREGA CONCLUIDA.
@@ -15,18 +15,18 @@ import numpy as np
 
 from hivebr.engine import Simulator, load_config
 
-ENTREGAS = [(5.0, 9.0), (10.0, 2.0), (15.0, 9.0), (18.0, 4.0)]
+ENTREGAS = [(1.875, 3.375), (3.75, 0.75), (5.625, 3.375), (6.75, 1.5)]
 CAIXAS = [
-    (7.5, 6.0, 0.8),
-    (11.0, 5.0, 0.9),
-    (13.5, 6.0, 0.7),
-    (16.0, 2.5, 0.6),
+    (2.812, 2.25, 0.3),
+    (4.125, 1.875, 0.338),
+    (5.062, 2.25, 0.262),
+    (6.0, 0.938, 0.225),
 ]
-ALCANCE_INFLUENCIA = 1.8
+ALCANCE_INFLUENCIA = 0.675
 GANHO_REPULSAO = 1.7
 VELOCIDADE_MAXIMA = 0.8
 KP_ANG = 3.0
-TOLERANCIA = 0.12
+TOLERANCIA = 0.045
 
 
 def normaliza(angulo):
@@ -107,9 +107,9 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["lidar"] = {"enabled": True, "num_rays": 61, "range": 3.0, "fov_deg": 360}
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in CAIXAS]
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["robot"]["radius"] = 0.2
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["robot"]["radius"] = 0.075
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controle_entrega)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in ENTREGAS])

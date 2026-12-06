@@ -18,10 +18,10 @@ A minimal configuration looks like this:
 
 ```yaml
 window:  { width: 1400, height: 750, panel_width: 300, title: "hivebr" }
-world:   { width: 20.0, height: 12.0, grid_size: 1.0, obstacle_radius: 0.4 }
-robot:   { type: differential, initial_pose: [2.5, 2.5, 0.0], radius: 0.2,
+world:   { width: 7.5, height: 5.0, grid_size: 0.5, obstacle_radius: 0.2 }
+robot:   { type: differential, initial_pose: [1.5, 2.5, 0.0], radius: 0.075,
            max_speed: 3.0, max_omega: 4.0 }
-lidar:   { enabled: false, num_rays: 101, range: 12.0, fov_deg: 360 }
+lidar:   { enabled: false, num_rays: 101, range: 5.0, fov_deg: 360 }
 theme:   dark
 ```
 

@@ -1,6 +1,6 @@
 """Atividade: campo potencial artificial com LiDAR.
 
-O robo deve atravessar o corredor de (2, 6) ate (17, 6). Cada raio do LiDAR
+O robo deve atravessar o corredor de (0.75, 2.25) ate (6.375, 2.25). Cada raio do LiDAR
 perto de um obstaculo empurra o robo para longe (repulsao); o alvo o puxa para
 frente (atracao).
 
@@ -15,16 +15,16 @@ import numpy as np
 from hivebr.engine import Simulator, load_config
 
 OBSTACULOS = [
-    (7.0, 5.4, 0.8),
-    (12.0, 6.8, 1.0),
-    (15.0, 4.2, 0.6),
-    (9.5, 3.3, 0.7),
+    (2.625, 2.025, 0.3),
+    (4.5, 2.55, 0.375),
+    (5.625, 1.575, 0.225),
+    (3.562, 1.237, 0.262),
 ]
-ROTA = [(17.0, 6.0)]
-ALCANCE_INFLUENCIA = 1.8   # m
+ROTA = [(6.375, 2.25)]
+ALCANCE_INFLUENCIA = 0.675   # m
 GANHO_REPULSAO = 1.6
 VELOCIDADE_MAXIMA = 0.8    # m/s
-TOLERANCIA = 0.10          # m
+TOLERANCIA = 0.038          # m
 
 
 def normaliza(angulo):
@@ -84,9 +84,9 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["lidar"] = {"enabled": True, "num_rays": 61, "range": 3.0, "fov_deg": 360}
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in OBSTACULOS]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["robot"]["radius"] = 0.2
-    config["waypoints"]["goal_tolerance"] = 0.25
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["robot"]["radius"] = 0.075
+    config["waypoints"]["goal_tolerance"] = 0.094
 
     sim = Simulator(config=config, controller=controlador_apf)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in ROTA])

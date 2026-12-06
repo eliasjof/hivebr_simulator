@@ -16,24 +16,24 @@ from hivebr import HiveBrAgent, SwarmExperiment
 from hivebr.engine import load_config
 
 ROTAS = {
-    0: [(4.0, 2.0), (4.0, 6.0), (2.0, 8.0)],
-    1: [(7.0, 6.0), (7.0, 9.0), (4.0, 9.0)],
-    2: [(12.0, 6.0), (12.0, 9.0), (15.0, 9.0)],
-    3: [(17.0, 6.0), (14.0, 6.0), (14.0, 2.0)],
+    0: [(1.5, 0.75), (1.5, 2.25), (0.75, 3.0)],
+    1: [(2.625, 2.25), (2.625, 3.375), (1.5, 3.375)],
+    2: [(4.5, 2.25), (4.5, 3.375), (5.625, 3.375)],
+    3: [(6.375, 2.25), (5.25, 2.25), (5.25, 0.75)],
 }
-INICIOS = [(2.0, 2.0), (7.0, 2.0), (12.0, 2.0), (17.0, 2.0)]
+INICIOS = [(0.75, 0.75), (2.625, 0.75), (4.5, 0.75), (6.375, 0.75)]
 PRATELEIRAS = [
-    (5.5, 4.0, 0.5),
-    (5.5, 8.0, 0.5),
-    (9.5, 4.0, 0.5),
-    (9.5, 8.0, 0.5),
-    (16.0, 4.0, 0.5),
-    (16.0, 8.0, 0.5),
+    (2.062, 1.5, 0.188),
+    (2.062, 3.0, 0.188),
+    (3.562, 1.5, 0.188),
+    (3.562, 3.0, 0.188),
+    (6.0, 1.5, 0.188),
+    (6.0, 3.0, 0.188),
 ]
 VMAX = 0.7
 KP_DIST = 1.2
 KP_ANG = 2.5
-TOLERANCIA = 0.15
+TOLERANCIA = 0.056
 
 
 def normaliza(angulo):
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     config.setdefault("interaction", {})["collision_policy"] = "resolve"
 
     frota = [
-        {"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.22}
+        {"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.075}
         for i, (x, y) in enumerate(INICIOS)
     ]
     exp = SwarmExperiment(robots=frota, backend="navsim2d", config=config,

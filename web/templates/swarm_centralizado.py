@@ -13,8 +13,8 @@ from hivebr import SwarmController, SwarmExperiment
 from hivebr.engine import load_config
 
 FORMACAO = "circulo"  # "circulo" ou "linha"
-RAIO = 1.5            # raio do círculo (m)
-ESPACAMENTO = 1.0     # distância entre robôs na linha (m)
+RAIO = 0.5625         # raio do círculo (m)
+ESPACAMENTO = 0.375     # distância entre robôs na linha (m)
 ROTACAO = 0.05        # rad/s com que o círculo gira
 DT = 0.03             # tempo entre dois passos da simulação (s)
 
@@ -69,7 +69,7 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config.setdefault("interaction", {})["collision_policy"] = "resolve"
     # Quatro robôs começando em fileira; a formação os reorganiza.
-    frota = [{"id": i, "type": "differential", "initial_pose": [2.0 + 2.0 * i, 2.0, 0.0], "radius": 0.25}
+    frota = [{"id": i, "type": "differential", "initial_pose": [0.75 + 0.75 * i, 0.75, 0.0], "radius": 0.075}
              for i in range(4)]
 
     exp = SwarmExperiment(robots=frota, config=config)

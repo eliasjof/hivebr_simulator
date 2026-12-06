@@ -69,6 +69,12 @@ permite recuperar a pista em vez de seguir em frente às cegas.
 Os valores abaixo são de uma execução de referência na mesma pista e servem
 para comparar as tendências, não como medida absoluta de desempenho.
 
+> **Nota (arena 7,5 m × 5 m):** depois da mudança da arena padrão, a pista
+> passou de 4 m × 3 m para 7,5 m × 5 m. Os tempos desta seção foram medidos na
+> pista anterior; na pista atual, as execuções de referência ficaram em cerca
+> de 57 s (bang-bang), 52 s (proporcional), 52 s (adaptativo) e 48 s (PID) por
+> volta.
+
 - Bang-bang: uma volta em cerca de 31,6 s, com erro máximo próximo de 0,55 m e
   oscilação visível nas retas.
 - Proporcional: uma volta em cerca de 29,2 s, com erro máximo próximo de 0,28 m

@@ -11,12 +11,12 @@ from hivebr.engine import load_config
 # Importa a classe AgenteWaypoints e a função comprimento_rota do outro script.
 from agent_lib import AgenteWaypoints, comprimento_rota
 
-ROTA = [(5.0, 3.0), (12.0, 3.0), (12.0, 8.0), (5.0, 8.0)]
+ROTA = [(1.875, 1.125), (4.5, 1.125), (4.5, 3.0), (1.875, 3.0)]
 
 
 if __name__ == "__main__":
     config = load_config("config/default.yaml")
-    frota = [{"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25}]
+    frota = [{"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075}]
 
     exp = SwarmExperiment(robots=frota, backend="navsim2d", config=config, orientation=False)
     exp.assign_agent(robot_id=0, agent_class=AgenteWaypoints, kp=0.7)

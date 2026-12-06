@@ -106,7 +106,8 @@ def test_ackermann_log_has_steer_and_yaw_rate():
         run_type(e, "ackermann")
         data = _get_log(e)["robots"][0]
         check(len(data["steer"]) == len(data["t"]) and abs(data["steer_cmd"][-1] - 0.2) < 1e-6)
-        wb = 0.285
+        from hivebr_web import simulator
+        wb = float(simulator._current.config["robot"].get("wheel_base", 0.285))
         check(abs(data["omega_cmd"][-1] - 0.8 / wb * math.tan(0.2)) < 1e-3, data["omega_cmd"][-1])
 
 

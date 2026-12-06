@@ -1,7 +1,7 @@
 """Activity: drone formation in a square.
 
-Four drones leave the corners of the arena and must form a 4 m square centred at
-(10, 6). Complete the alvos() method: sort the ids and assign each one to a
+Four drones leave the corners of the arena and must form a 1.5 m square centred at
+(3.75, 2.25). Complete the alvos() method: sort the ids and assign each one to a
 vertex of VERTICES.
 
 The controller already converts the target into (v, omega); without alvos() the
@@ -13,16 +13,16 @@ import math
 from hivebr import SwarmController, SwarmExperiment
 from hivebr.engine import load_config
 
-CENTRO = (10.0, 6.0)
-LADO = 4.0
+CENTRO = (3.75, 2.25)
+LADO = 1.5
 VERTICES = [
     (CENTRO[0] - LADO / 2.0, CENTRO[1] - LADO / 2.0),
     (CENTRO[0] - LADO / 2.0, CENTRO[1] + LADO / 2.0),
     (CENTRO[0] + LADO / 2.0, CENTRO[1] - LADO / 2.0),
     (CENTRO[0] + LADO / 2.0, CENTRO[1] + LADO / 2.0),
 ]
-INICIOS = [(2.0, 2.0), (2.0, 10.0), (18.0, 2.0), (18.0, 10.0)]
-TOLERANCIA = 0.15
+INICIOS = [(0.75, 0.75), (0.75, 3.75), (6.75, 0.75), (6.75, 3.75)]
+TOLERANCIA = 0.056
 
 
 class FormacaoQuadrada(SwarmController):
@@ -58,7 +58,7 @@ if __name__ == "__main__":
     config.setdefault("interaction", {})["collision_policy"] = "resolve"
 
     frota = [
-        {"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.22}
+        {"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.075}
         for i, (x, y) in enumerate(INICIOS)
     ]
     exp = SwarmExperiment(robots=frota, backend="navsim2d", config=config,

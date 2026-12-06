@@ -1,6 +1,6 @@
 """Activity: potential field inside an inspection tunnel.
 
-The robot leaves (2, 6) and must cross the tunnel to (18, 6). The staggered
+The robot leaves (0.75, 2.25) and must cross the tunnel to (6.75, 2.25). The staggered
 obstacles and the central column are circular obstacles. Complete the LiDAR
 repulsion and the tangential component that helps escape the column.
 
@@ -15,15 +15,15 @@ import numpy as np
 from hivebr.engine import Simulator, load_config
 
 OBSTACULOS = [
-    (6.0, 4.5, 0.7), (10.0, 7.5, 0.7), (14.0, 4.5, 0.7),
-    (12.0, 6.0, 0.7),
+    (2.25, 1.688, 0.262), (3.75, 2.812, 0.262), (5.25, 1.688, 0.262),
+    (4.5, 2.25, 0.262),
 ]
-ROTA = [(18.0, 6.0)]
-ALCANCE_INFLUENCIA = 1.8
+ROTA = [(6.75, 2.25)]
+ALCANCE_INFLUENCIA = 0.675
 GANHO_REPULSAO = 1.8
 GANHO_TANGENCIAL = 0.8
 VELOCIDADE_MAXIMA = 0.8
-TOLERANCIA = 0.10
+TOLERANCIA = 0.038
 
 
 def normaliza(angulo):
@@ -90,9 +90,9 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["lidar"] = {"enabled": True, "num_rays": 61, "range": 3.0, "fov_deg": 360}
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in OBSTACULOS]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["robot"]["radius"] = 0.2
-    config["waypoints"]["goal_tolerance"] = 0.25
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["robot"]["radius"] = 0.075
+    config["waypoints"]["goal_tolerance"] = 0.094
 
     sim = Simulator(config=config, controller=controlador_apf)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in ROTA])

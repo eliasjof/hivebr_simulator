@@ -16,9 +16,9 @@ import numpy as np
 from hivebr.engine import Simulator, load_config
 
 # Circular obstacles (x, y, radius) in metres.
-OBSTACULOS = [(7.0, 5.4, 0.8), (12.0, 6.8, 1.0), (15.0, 4.2, 0.6)]
-ROTA = [(17.0, 6.0), (3.0, 6.0)]  # the robot goes back and forth between the two points
-ALCANCE_INFLUENCIA = 1.5          # m; obstacles farther than this are ignored
+OBSTACULOS = [(2.625, 2.025, 0.3), (4.5, 2.55, 0.375), (5.625, 1.575, 0.225)]
+ROTA = [(6.375, 2.25), (1.125, 2.25)]  # the robot goes back and forth between the two points
+ALCANCE_INFLUENCIA = 0.562          # m; obstacles farther than this are ignored
 GANHO_REPULSAO = 1.2
 VELOCIDADE_MAXIMA = 0.8           # m/s
 
@@ -62,8 +62,8 @@ if __name__ == "__main__":
     config["lidar"] = {"enabled": True, "num_rays": 61, "range": 3.0, "fov_deg": 360}
     # The engine reads obstacles from config["obstacles"], with x, y and radius.
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in OBSTACULOS]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["robot"]["radius"] = 0.2
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["robot"]["radius"] = 0.075
 
     sim = Simulator(config=config, controller=controlador_desvio)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in ROTA])

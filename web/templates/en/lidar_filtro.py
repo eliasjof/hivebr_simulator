@@ -2,7 +2,7 @@
 
 The sensor returns noise and invalid readings. Complete filtrar_leituras() to
 keep only finite, positive distances inside the range. The controller uses the
-filtered list to avoid the obstacles and reach (17, 6).
+filtered list to avoid the obstacles and reach (6.375, 2.25).
 
 The console must print filtradas=<count>.
 """
@@ -14,16 +14,16 @@ import numpy as np
 from hivebr.engine import Simulator, load_config
 
 OBSTACULOS = [
-    (7.0, 5.4, 0.8),
-    (12.0, 6.8, 1.0),
-    (15.0, 4.2, 0.6),
-    (9.5, 3.3, 0.7),
+    (2.625, 2.025, 0.3),
+    (4.5, 2.55, 0.375),
+    (5.625, 1.575, 0.225),
+    (3.562, 1.237, 0.262),
 ]
-ROTA = [(17.0, 6.0)]
-ALCANCE_INFLUENCIA = 1.8
+ROTA = [(6.375, 2.25)]
+ALCANCE_INFLUENCIA = 0.675
 GANHO_REPULSAO = 1.6
 VELOCIDADE_MAXIMA = 0.8
-TOLERANCIA = 0.10
+TOLERANCIA = 0.038
 DISTANCIA_MINIMA = 0.05
 
 
@@ -93,9 +93,9 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["lidar"] = {"enabled": True, "num_rays": 61, "range": 3.0, "fov_deg": 360}
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in OBSTACULOS]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["robot"]["radius"] = 0.2
-    config["waypoints"]["goal_tolerance"] = 0.25
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["robot"]["radius"] = 0.075
+    config["waypoints"]["goal_tolerance"] = 0.094
 
     sim = Simulator(config=config, controller=controlador_filtrado)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in ROTA])

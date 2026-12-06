@@ -35,7 +35,7 @@ export function makeDemoScene({ theme = 'dark', withMap = false } = {}) {
   return {
     version: 1,
     title: 'demo',
-    world: { width: 20, height: 12, grid_size: 1, show_origin: true, show_axes: true },
+    world: { width: 7.5, height: 5, grid_size: 0.5, show_origin: true, show_axes: true },
     colors,
     theme,
     robots: TYPES.map((t, i) => ({
@@ -52,8 +52,8 @@ export function makeDemoScene({ theme = 'dark', withMap = false } = {}) {
       num_sensors: 5,
     })),
     map: null,
-    lineMap: png ? { png_b64: png, width_m: 20, height_m: 12, resolution: 0.5 } : null,
-    lidar: { enabled: true, num_rays: 24, range: 3, fov_deg: 360 },
+    lineMap: png ? { png_b64: png, width_m: 7.5, height_m: 5, resolution: 0.5 } : null,
+    lidar: { enabled: true, num_rays: 24, range: 1.5, fov_deg: 360 },
     noise: { enabled: false, sigma_v: 0, sigma_omega: 0 },
     interaction: { collision_policy: 'stop', robot_collision: true, comm_radius: 5, show_robot_links: true },
     waypoints_cfg: { goal_tolerance: 0.3, define_orientation: true, show_tolerance_circle: true },
@@ -68,15 +68,15 @@ export function makeDemoFrame(scene, t = 0, { running = true, full = true } = {}
   const robots = scene.robots.map((spec, i) => {
     const col = i % 4;
     const row = Math.floor(i / 4);
-    const x = 3 + col * 4.2 + 0.4 * Math.sin(t + i);
-    const y = 3 + row * 5 + 0.3 * Math.cos(t + i);
+    const x = 1.0 + col * 1.7 + 0.15 * Math.sin(t + i);
+    const y = 1.2 + row * 2.2 + 0.12 * Math.cos(t + i);
     const theta = 0.5 + i * 0.6 + 0.2 * t;
     const cs = Math.cos(theta);
     const sn = Math.sin(theta);
     const lidar = [];
     for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2 + theta;
-      const d = 1.2 + 1.2 * Math.abs(Math.sin(k * 0.7 + i));
+      const d = 0.5 + 0.5 * Math.abs(Math.sin(k * 0.7 + i));
       lidar.push([x + Math.cos(a) * d, y + Math.sin(a) * d]);
     }
     const extra = {};
@@ -104,14 +104,14 @@ export function makeDemoFrame(scene, t = 0, { running = true, full = true } = {}
   const frame = { t, step: Math.round(t * 50), running, selected: 3, speed: 1, realtime_factor: 1, robots, collisions_total: 0, links: [[0, 1], [1, 2]] };
   if (full) {
     frame.wp_version = 1;
-    frame.waypoints = scene.robots.map((_, i) => (i === 0 ? [[2, 8, null], [6, 9.5, Math.PI / 4], [10, 8, 0]] : i === 3 ? [[14, 9, 1.2], [17, 6]] : []));
+    frame.waypoints = scene.robots.map((_, i) => (i === 0 ? [[0.75, 3.0, null], [2.25, 3.56, Math.PI / 4], [3.75, 3.0, 0]] : i === 3 ? [[5.25, 3.375, 1.2], [6.375, 2.25]] : []));
     frame.obstacles_version = 1;
-    frame.obstacles = [[10, 5.5, 0.6], [16, 4.5, 0.4], [4, 10, 0.3]];
-    frame.recharge = [[18, 1.5], [1.5, 11]];
+    frame.obstacles = [[3.75, 2.06, 0.225], [6.0, 1.69, 0.15], [1.5, 3.75, 0.1125]];
+    frame.recharge = [[6.75, 0.56], [0.56, 4.125]];
     frame.overlay = [
-      { k: 'line', p: [[1, 1], [5, 2]], c: [255, 120, 0], w: 2 },
-      { k: 'circle', p: [10, 2], r: 0.8, c: [255, 0, 200], w: 2 },
-      { k: 'poly', p: [[12, 1], [14, 1.5], [13, 2.6]], c: [0, 200, 255], w: 2 },
+      { k: 'line', p: [[0.375, 0.375], [1.875, 0.75]], c: [255, 120, 0], w: 2 },
+      { k: 'circle', p: [3.75, 0.75], r: 0.3, c: [255, 0, 200], w: 2 },
+      { k: 'poly', p: [[4.5, 0.375], [5.25, 0.56], [4.875, 0.975]], c: [0, 200, 255], w: 2 },
     ];
   }
   return frame;

@@ -1,6 +1,6 @@
 """Atividade: estacionar o robo na doca de carga.
 
-O robo sai de (2, 6), vai ate a doca em (16, 6) e termina apontando para a
+O robo sai de (0.75, 2.25), vai ate a doca em (6.0, 2.25) e termina apontando para a
 parede (theta = pi). Complete as duas etapas do controlador: aproximar e girar
 no lugar. O console mostra a pose final.
 """
@@ -9,13 +9,13 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-DOCA = (16.0, 6.0)
+DOCA = (6.0, 2.25)
 THETA_DOCA = math.pi
 VMAX = 0.9
 KP_DIST = 1.2
 KP_ANG = 3.0
 KP_THETA = 2.5
-TOL_POS = 0.12
+TOL_POS = 0.045
 TOL_ANG = 0.05
 
 
@@ -63,11 +63,11 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["world"]["obstacles"] = []
     config["obstacles"] = [
-        {"x": 16.0, "y": 4.8, "radius": 0.35},
-        {"x": 16.0, "y": 7.2, "radius": 0.35},
+        {"x": 6.0, "y": 1.8, "radius": 0.131},
+        {"x": 6.0, "y": 2.7, "radius": 0.131},
     ]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
     config["waypoints"]["define_orientation"] = True
 
     sim = Simulator(config=config, controller=controle_estacionamento)
