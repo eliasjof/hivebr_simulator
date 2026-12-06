@@ -33,7 +33,7 @@ import {
   toggleRightMaximized, toggleReportsPanel, toggleReportsMaximized, editable, closeSidePanels, addTab, openTab,
   addCapture, b64ToBlob, download,
 } from './state/store.js'
-import { t, fmtNum, fmtInt } from './i18n/index.js'
+import { t, fmtMax, fmtInt } from './i18n/index.js'
 
 const cv = ref(null)
 const D2R = Math.PI / 180
@@ -45,7 +45,7 @@ let videoRecorder = null
 const cardTitle = computed(() => {
   const s = scene.value
   if (!s) return t('card.waiting')
-  const w = s.world ? `${fmtNum(s.world.width, 0)}×${fmtNum(s.world.height, 0)} m` : ''
+  const w = s.world ? `${fmtMax(s.world.width, 1)}×${fmtMax(s.world.height, 1)} m` : ''
   const r = s.robots?.[store.selected]
   return [w, r?.type].filter(Boolean).join(' · ')
 })

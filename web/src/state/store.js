@@ -230,7 +230,7 @@ export const store = reactive({
     themeOverride: initialTheme,
   },
   theme: initialTheme,
-  obstacleRadius: prefs.obstacleRadius ?? 0.4,
+  obstacleRadius: prefs.obstacleRadius ?? 0.2,
   mapResolution: prefs.mapResolution ?? 0.05,
   lineWidth: prefs.lineWidth ?? 0.02,
   // estatísticas (≤4 Hz)

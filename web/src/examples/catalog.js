@@ -141,28 +141,28 @@ const ENTRIES = [
   },
   {
     id: 'cinematica_holonomica', file: 'cinematica_holonomica.py', group: 'tutorial', category: 'locomocao', level: 2, order: 30,
-    pt: { title: 'Holonômico: vx e vy', description: 'Atividade: complete o controlador proporcional vx = K·dx e vy = K·dy do robô hexagonal e leve-o até (12, 8).', tags: ['holonômico', 'vx', 'vy', 'atividade'], robots: '1 robô hexagonal holonômico' },
-    en: { filename: 'holonomic_kinematics.py', title: 'Holonomic: vx and vy', description: 'Activity: complete the proportional controller vx = K*dx and vy = K*dy of the hexagonal robot and drive it to (12, 8).', tags: ['holonomic', 'vx', 'vy', 'activity'], robots: '1 hexagonal holonomic robot' },
+    pt: { title: 'Holonômico: vx e vy', description: 'Atividade: complete o controlador proporcional vx = K·dx e vy = K·dy do robô hexagonal e leve-o até (4.5, 3).', tags: ['holonômico', 'vx', 'vy', 'atividade'], robots: '1 robô hexagonal holonômico' },
+    en: { filename: 'holonomic_kinematics.py', title: 'Holonomic: vx and vy', description: 'Activity: complete the proportional controller vx = K*dx and vy = K*dy of the hexagonal robot and drive it to (4.5, 3).', tags: ['holonomic', 'vx', 'vy', 'activity'], robots: '1 hexagonal holonomic robot' },
   },
   {
     id: 'cinematica_diferencial', file: 'cinematica_diferencial.py', group: 'tutorial', category: 'locomocao', level: 2, order: 40,
-    pt: { title: 'Diferencial: v e ω', description: 'Atividade: complete o modelo uniciclo com v e omega e leve o robô de (2, 2) a (14, 6).', tags: ['diferencial', 'v', 'omega', 'atividade'], robots: '1 B-bot diferencial' },
-    en: { filename: 'differential_kinematics.py', title: 'Differential: v and omega', description: 'Activity: complete the unicycle model with v and omega and drive the robot from (2, 2) to (14, 6).', tags: ['differential', 'v', 'omega', 'activity'], robots: '1 differential B-bot' },
+    pt: { title: 'Diferencial: v e ω', description: 'Atividade: complete o modelo uniciclo com v e omega e leve o robô de (0.75, 0.75) a (5.25, 2.25).', tags: ['diferencial', 'v', 'omega', 'atividade'], robots: '1 B-bot diferencial' },
+    en: { filename: 'differential_kinematics.py', title: 'Differential: v and omega', description: 'Activity: complete the unicycle model with v and omega and drive the robot from (0.75, 0.75) to (5.25, 2.25).', tags: ['differential', 'v', 'omega', 'activity'], robots: '1 differential B-bot' },
   },
   {
     id: 'ir_para_alvo', file: 'ir_para_alvo.py', group: 'tutorial', category: 'controle', level: 2, order: 30,
-    pt: { title: 'Ir para o alvo (go-to-goal)', description: 'Atividade: implemente distância, ângulo e ganhos proporcionais para chegar a (12, 9) sem colidir.', tags: ['go-to-goal', 'controle', 'atividade'], robots: '1 B-bot diferencial' },
-    en: { filename: 'go_to_goal.py', title: 'Go to goal', description: 'Activity: implement distance, heading and proportional gains to reach (12, 9) without colliding.', tags: ['go-to-goal', 'control', 'activity'], robots: '1 differential B-bot' },
+    pt: { title: 'Ir para o alvo (go-to-goal)', description: 'Atividade: implemente distância, ângulo e ganhos proporcionais para chegar a (4.5, 3.375) sem colidir.', tags: ['go-to-goal', 'controle', 'atividade'], robots: '1 B-bot diferencial' },
+    en: { filename: 'go_to_goal.py', title: 'Go to goal', description: 'Activity: implement distance, heading and proportional gains to reach (4.5, 3.375) without colliding.', tags: ['go-to-goal', 'control', 'activity'], robots: '1 differential B-bot' },
   },
   {
     id: 'ir_para_pose', file: 'ir_para_pose.py', group: 'tutorial', category: 'controle', level: 3, order: 40,
-    pt: { title: 'Ir para pose (x, y, θ)', description: 'Atividade: chegue a (12, 8) e termine apontando para π/2, primeiro aproximando e depois girando no lugar.', tags: ['pose', 'orientação', 'controle', 'atividade'], robots: '1 B-bot diferencial' },
-    en: { filename: 'go_to_pose.py', title: 'Go to pose (x, y, theta)', description: 'Activity: reach (12, 8) and finish facing pi/2, first approaching and then rotating in place.', tags: ['pose', 'orientation', 'control', 'activity'], robots: '1 differential B-bot' },
+    pt: { title: 'Ir para pose (x, y, θ)', description: 'Atividade: chegue a (4.5, 3) e termine apontando para π/2, primeiro aproximando e depois girando no lugar.', tags: ['pose', 'orientação', 'controle', 'atividade'], robots: '1 B-bot diferencial' },
+    en: { filename: 'go_to_pose.py', title: 'Go to pose (x, y, theta)', description: 'Activity: reach (4.5, 3) and finish facing pi/2, first approaching and then rotating in place.', tags: ['pose', 'orientation', 'control', 'activity'], robots: '1 differential B-bot' },
   },
   {
     id: 'apf_lidar', file: 'apf_lidar.py', group: 'advanced', category: 'percepcao', level: 3, order: 30,
-    pt: { title: 'Campo potencial com LiDAR', description: 'Atividade: complete a repulsão dos raios do LiDAR e atravesse o corredor até (17, 6) sem colidir.', tags: ['APF', 'LiDAR', 'campo potencial', 'atividade'], robots: '1 B-bot diferencial com LiDAR' },
-    en: { filename: 'apf_lidar.py', title: 'Potential field with LiDAR', description: 'Activity: complete the LiDAR ray repulsion and cross the corridor to (17, 6) without colliding.', tags: ['APF', 'LiDAR', 'potential field', 'activity'], robots: '1 differential B-bot with LiDAR' },
+    pt: { title: 'Campo potencial com LiDAR', description: 'Atividade: complete a repulsão dos raios do LiDAR e atravesse o corredor até (6.375, 2.25) sem colidir.', tags: ['APF', 'LiDAR', 'campo potencial', 'atividade'], robots: '1 B-bot diferencial com LiDAR' },
+    en: { filename: 'apf_lidar.py', title: 'Potential field with LiDAR', description: 'Activity: complete the LiDAR ray repulsion and cross the corridor to (6.375, 2.25) without colliding.', tags: ['APF', 'LiDAR', 'potential field', 'activity'], robots: '1 differential B-bot with LiDAR' },
   },
   {
     id: 'linha_bangbang', file: 'linha_bangbang.py', group: 'tutorial', category: 'linha', level: 6, order: 40,
@@ -181,8 +181,8 @@ const ENTRIES = [
   },
   {
     id: 'grid_bfs', file: 'grid_bfs.py', group: 'advanced', category: 'planejamento', level: 4, order: 10,
-    pt: { title: 'Planejamento com BFS', description: 'Atividade: complete a busca em largura, reconstrua o caminho e publique os waypoints até (17, 9).', tags: ['BFS', 'planejamento', 'grade', 'atividade'], robots: '1 B-bot diferencial' },
-    en: { filename: 'grid_bfs.py', title: 'BFS path planning', description: 'Activity: complete the breadth-first search, rebuild the path and publish the waypoints to (17, 9).', tags: ['BFS', 'planning', 'grid', 'activity'], robots: '1 differential B-bot' },
+    pt: { title: 'Planejamento com BFS', description: 'Atividade: complete a busca em largura, reconstrua o caminho e publique os waypoints até (6.375, 3.375).', tags: ['BFS', 'planejamento', 'grade', 'atividade'], robots: '1 B-bot diferencial' },
+    en: { filename: 'grid_bfs.py', title: 'BFS path planning', description: 'Activity: complete the breadth-first search, rebuild the path and publish the waypoints to (6.375, 3.375).', tags: ['BFS', 'planning', 'grid', 'activity'], robots: '1 differential B-bot' },
   },
   {
     id: 'grid_astar', file: 'grid_astar.py', group: 'advanced', category: 'planejamento', level: 4, order: 20,

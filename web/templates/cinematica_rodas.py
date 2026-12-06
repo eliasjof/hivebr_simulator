@@ -7,20 +7,20 @@ das rodas. Complete velocidades_rodas() com a cinematica inversa:
     wr = (v + omega * base / 2) / raio
 
 O controlador converte as rodas de volta para (v, omega) e leva o robo de
-(2, 2) ate (12, 8). O console deve mostrar TUDO CERTO.
+(0.75, 0.75) ate (4.5, 3.0). O console deve mostrar TUDO CERTO.
 """
 
 import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (12.0, 8.0)
-BASE = 0.285
+ALVO = (4.5, 3.0)
+BASE = 0.1
 RAIO = 0.05
 VMAX = 1.2
 KP_DIST = 1.4
 KP_ANG = 3.5
-TOLERANCIA = 0.10
+TOLERANCIA = 0.038
 
 
 def normaliza(angulo):
@@ -70,8 +70,8 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["world"]["obstacles"] = []
     config["obstacles"] = []
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     sim.set_robot_waypoints(0, [(ALVO[0], ALVO[1], math.nan)])

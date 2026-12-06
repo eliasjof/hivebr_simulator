@@ -9,7 +9,7 @@ occupancy grid (DDA algorithm) and the analytic circular obstacles.
 lidar:
   enabled: true
   num_rays: 101
-  range: 12.0
+  range: 5.0
   fov_deg: 360
 ```
 

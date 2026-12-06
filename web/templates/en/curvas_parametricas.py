@@ -18,12 +18,12 @@ from matplotlib.patches import Circle
 
 from hivebr.engine import Simulator, load_config
 
-INICIO = (2.0, 2.0)
-ALVO = (17.0, 9.0)
-PONTOS = np.array([[2.0, 2.0], [5.0, 1.5], [9.0, 2.0], [13.0, 5.0], [17.0, 9.0]])
-OBSTACULOS = [(6.0, 4.0, 1.2), (11.0, 7.0, 1.4), (14.0, 3.5, 1.0)]
-RAIO_ROBO = 0.2
-MARGEM = 0.45
+INICIO = (0.75, 0.75)
+ALVO = (6.375, 3.375)
+PONTOS = np.array([[0.75, 0.75], [1.875, 0.562], [3.375, 0.75], [4.875, 1.875], [6.375, 3.375]])
+OBSTACULOS = [(2.25, 1.5, 0.45), (4.125, 2.625, 0.525), (5.25, 1.312, 0.375)]
+RAIO_ROBO = 0.075
+MARGEM = 0.169
 
 VMAX = 1.2
 KP_DIST = 1.5
@@ -65,7 +65,7 @@ def controlador(robot, world, goal, cfg, dt, lidar_readings=None):
         return {"v": 0.0, "omega": 0.0}
     dx, dy = goal[0] - robot.x, goal[1] - robot.y
     dist = math.hypot(dx, dy)
-    if dist < 0.08:
+    if dist < 0.03:
         return {"v": 0.0, "omega": 0.0}
     ang = normaliza(math.atan2(dy, dx) - robot.theta)
     v = min(VMAX, KP_DIST * dist) * max(0.0, math.cos(ang))
@@ -100,7 +100,7 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["robot"]["initial_pose"] = [INICIO[0], INICIO[1], 0.0]
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in OBSTACULOS]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     sim.set_robot_waypoints(0, waypoints)
@@ -110,8 +110,8 @@ if __name__ == "__main__":
     ax.plot(pontos_otimizados[:, 0], pontos_otimizados[:, 1], "o--", color="tab:blue", label="controle")
     for ox, oy, raio in OBSTACULOS:
         ax.add_patch(Circle((ox, oy), raio, color="gray", alpha=0.5))
-    ax.set_xlim(0, 20)
-    ax.set_ylim(0, 12)
+    ax.set_xlim(0, 7.5)
+    ax.set_ylim(0, 5)
     ax.set_aspect("equal")
     ax.set_title("Parametric curves")
     ax.legend()

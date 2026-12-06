@@ -3,18 +3,18 @@
 Implemente o controlador "go-to-goal": calcule a distancia e o angulo ate o
 alvo, defina v proporcional a distancia e omega proporcional ao erro angular.
 
-O robo parte de (2, 2) e deve chegar a (12, 9) sem colidir.
+O robo parte de (0.75, 0.75) e deve chegar a (4.5, 3.375) sem colidir.
 """
 
 import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (12.0, 9.0)
+ALVO = (4.5, 3.375)
 VMAX = 1.2        # m/s
 KP_DIST = 1.4
 KP_ANG = 3.5
-TOLERANCIA = 0.10  # m
+TOLERANCIA = 0.038  # m
 
 
 def normaliza(angulo):
@@ -50,8 +50,8 @@ def rodar(sim, limite=60.0):
 
 if __name__ == "__main__":
     config = load_config("config/default.yaml")
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controle_go_to_goal)
     sim.set_robot_waypoints(0, [(ALVO[0], ALVO[1], math.nan)])

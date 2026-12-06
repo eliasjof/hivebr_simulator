@@ -10,12 +10,12 @@ window:
   title: HiveBr - Hexagonal Holonomic Line Follower
 
 world:
-  width: 4.0
-  height: 3.0
+  width: 7.5
+  height: 5.0
   grid_size: 0.5
   show_origin: false
   show_axes: true
-  default_obstacle_radius: 0.4
+  default_obstacle_radius: 0.2
   obstacles: []
   # Line track image (black line on white)
   # Generated automatically if doesn't exist
@@ -28,14 +28,14 @@ camera:
   min_zoom: 0.25
   max_zoom: 8.0
   zoom_step: 1.1
-  margin_x: 1.0
-  margin_y: 1.0
+  margin_x: 0.5
+  margin_y: 0.5
 
 robot:
   type: hexagonal_holonomic_line_follower
   initial_pose:
-    - 2.0
-    - 1.5
+    - 3.75
+    - 2.5
     - 0.0
   # Robot body (square 10cm x 10cm)
   length: 0.10
@@ -64,7 +64,7 @@ robot:
 lidar:
   enabled: false
   num_rays: 101
-  range: 12.0
+  range: 5.0
   fov_deg: 360
 
 noise:

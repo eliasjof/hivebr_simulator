@@ -71,7 +71,8 @@ def test_example_controle_robodiferencial():
     with env() as e:
         r = run_for(e, (REPO / "examples/controle_robodiferencial.py").read_text(), 120)
         check(r["ok"], r)
-        check(moved(e.host) > 1.0, "robot did not move")
+        # The default arena is 7.5 x 5 m, so the rescaled route is shorter.
+        check(moved(e.host) > 0.2, "robot did not move")
         check(e.host.of("frame")[-1]["robots"][0]["battery_enabled"], "battery model not reported")
         check(len(e.host.of("frame")[-1]["robots"]) == 1)
         sent = [f["recharge"] for f in e.host.of("frame") if "recharge" in f]

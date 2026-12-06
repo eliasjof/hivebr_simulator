@@ -1,6 +1,6 @@
 """Activity: park the robot at the loading dock.
 
-The robot leaves (2, 6), drives to the dock at (16, 6) and ends facing the wall
+The robot leaves (0.75, 2.25), drives to the dock at (6.0, 2.25) and ends facing the wall
 (theta = pi). Complete the two stages of the controller: approach and rotate in
 place. The console shows the final pose.
 """
@@ -9,13 +9,13 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-DOCA = (16.0, 6.0)
+DOCA = (6.0, 2.25)
 THETA_DOCA = math.pi
 VMAX = 0.9
 KP_DIST = 1.2
 KP_ANG = 3.0
 KP_THETA = 2.5
-TOL_POS = 0.12
+TOL_POS = 0.045
 TOL_ANG = 0.05
 
 
@@ -63,11 +63,11 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["world"]["obstacles"] = []
     config["obstacles"] = [
-        {"x": 16.0, "y": 4.8, "radius": 0.35},
-        {"x": 16.0, "y": 7.2, "radius": 0.35},
+        {"x": 6.0, "y": 1.8, "radius": 0.131},
+        {"x": 6.0, "y": 2.7, "radius": 0.131},
     ]
-    config["robot"]["initial_pose"] = [2.0, 6.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 2.25, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
     config["waypoints"]["define_orientation"] = True
 
     sim = Simulator(config=config, controller=controle_estacionamento)

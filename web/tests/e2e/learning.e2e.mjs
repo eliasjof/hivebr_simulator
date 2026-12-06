@@ -108,7 +108,7 @@ async function clipboardGuard() {
       el.dispatchEvent(event)
       return event.defaultPrevented
     }
-    return { copy: fire('copy'), cut: fire('cut'), paste: fire('paste') }
+    return { copy: fire('copy'), cut: fire('cut'), paste: fire('paste'), contextmenu: fire('contextmenu') }
   })
 }
 
@@ -306,7 +306,7 @@ for (const item of CASES) {
       // template out and pasting an answer in.
       await page.locator('.cm-content').waitFor()
       const guard = await clipboardGuard()
-      check(guard && guard.copy && guard.cut && guard.paste, `clipboard is not blocked in the activity: ${JSON.stringify(guard)}`)
+      check(guard && guard.copy && guard.cut && guard.paste && guard.contextmenu, `clipboard is not blocked in the activity: ${JSON.stringify(guard)}`)
       check(
         (await page.locator('.toast').filter({ hasText: 'Cópia bloqueada' }).count()) >= 1,
         'blocking the copy did not warn the student',

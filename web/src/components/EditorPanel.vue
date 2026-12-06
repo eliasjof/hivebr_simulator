@@ -96,6 +96,11 @@ const clipboardGuard = EditorView.domEventHandlers({
     return blockClipboard(event, 'editor.paste_blocked')
   },
 })
+function onEditorContextMenu(event) {
+  if (!clipboardLocked.value) return
+  event.preventDefault()
+  toast(t('editor.context_blocked'), 'warn')
+}
 function leaveTeacherMode() {
   lockSession()
   toast(t('editor.teacher_locked'))
@@ -150,10 +155,12 @@ onMounted(() => {
   })
   highlightError()
   document.addEventListener('click', onDocClick)
+  host.value?.addEventListener('contextmenu', onEditorContextMenu)
 })
 onBeforeUnmount(() => {
   view?.destroy(); store.editorApi = null
   document.removeEventListener('click', onDocClick)
+  host.value?.removeEventListener('contextmenu', onEditorContextMenu)
 })
 
 watch(() => store.theme, () => view?.dispatch({ effects: themeComp.reconfigure(themeExt()) }))

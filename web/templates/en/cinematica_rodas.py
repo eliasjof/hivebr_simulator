@@ -7,20 +7,20 @@ speeds. Complete velocidades_rodas() with the inverse kinematics:
     wr = (v + omega * base / 2) / raio
 
 The controller converts the wheels back to (v, omega) and drives the robot from
-(2, 2) to (12, 8). The console must print TUDO CERTO.
+(0.75, 0.75) to (4.5, 3.0). The console must print TUDO CERTO.
 """
 
 import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (12.0, 8.0)
-BASE = 0.285
+ALVO = (4.5, 3.0)
+BASE = 0.1
 RAIO = 0.05
 VMAX = 1.2
 KP_DIST = 1.4
 KP_ANG = 3.5
-TOLERANCIA = 0.10
+TOLERANCIA = 0.038
 
 
 def normaliza(angulo):
@@ -70,8 +70,8 @@ if __name__ == "__main__":
     config = load_config("config/default.yaml")
     config["world"]["obstacles"] = []
     config["obstacles"] = []
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     sim.set_robot_waypoints(0, [(ALVO[0], ALVO[1], math.nan)])

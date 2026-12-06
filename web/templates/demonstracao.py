@@ -20,10 +20,10 @@ from hivebr import HiveBrAgent, SwarmExperiment
 from hivebr.engine import load_config
 
 # Duas rotas fechadas (x, y) em metros, uma para cada grupo.
-ROTA_A = [(1.5, 6.0), (8.5, 6.0), (8.5, 10.5), (1.5, 10.5)]
-ROTA_B = [(11.5, 1.5), (18.5, 1.5), (18.5, 5.5), (11.5, 5.5)]
+ROTA_A = [(0.562, 2.25), (3.188, 2.25), (3.188, 3.938), (0.562, 3.938)]
+ROTA_B = [(4.312, 0.562), (6.938, 0.562), (6.938, 2.062), (4.312, 2.062)]
 # Obstáculos circulares (x, y, raio), afastados das duas rotas.
-OBSTACULOS = [(10.0, 7.5, 0.8), (5.0, 3.0, 0.7), (15.0, 9.0, 0.8)]
+OBSTACULOS = [(3.75, 2.812, 0.3), (1.875, 1.125, 0.262), (5.625, 3.375, 0.3)]
 
 
 def com_orientacao(pontos):
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     frota = []
     for rid, rota, k in inicios:
         x, y, theta = rota[k]
-        frota.append({"id": rid, "type": "differential", "initial_pose": [x, y, theta], "radius": 0.25})
+        frota.append({"id": rid, "type": "differential", "initial_pose": [x, y, theta], "radius": 0.075})
 
     exp = SwarmExperiment(robots=frota, config=config, orientation=True)
     for rid, rota, k in inicios:

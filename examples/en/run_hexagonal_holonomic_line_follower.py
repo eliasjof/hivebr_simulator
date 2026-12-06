@@ -28,8 +28,8 @@ TRACK_PATH = ROOT / "config" / "line_track.png"
 # ---------------------------------------------------------------------------
 def generate_random_track(
     path: Path,
-    width_m: float = 4.0,
-    height_m: float = 3.0,
+    width_m: float = 7.5,
+    height_m: float = 5.0,
     resolution: float = 0.005,
     line_width_m: float = 0.02,
     seed: int = 7,

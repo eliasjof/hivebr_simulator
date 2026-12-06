@@ -19,10 +19,10 @@ LiDAR scan. The engine integrates all B-bots from a frozen snapshot.
 
 ```python
 config["robots"] = [
-    {"id": 0, "type": "differential", "initial_pose": [2.0, 2.0, 0.0], "radius": 0.25},
-    {"id": 1, "type": "differential", "initial_pose": [5.0, 5.0, 0.0], "radius": 0.25},
-    {"id": 2, "type": "differential", "initial_pose": [18.0, 2.0, 0.0], "radius": 0.25},
-    {"id": 3, "type": "differential", "initial_pose": [18.0, 10.0, 0.0], "radius": 0.25},
+    {"id": 0, "type": "differential", "initial_pose": [0.75, 0.75, 0.0], "radius": 0.075},
+    {"id": 1, "type": "differential", "initial_pose": [1.875, 1.875, 0.0], "radius": 0.075},
+    {"id": 2, "type": "differential", "initial_pose": [6.75, 0.75, 0.0], "radius": 0.075},
+    {"id": 3, "type": "differential", "initial_pose": [6.75, 3.75, 0.0], "radius": 0.075},
 ]
 config["interaction"] = {
     "collision_policy": "stop",

@@ -13,10 +13,10 @@ from hivebr.engine import load_config
 
 # One route of (x, y) waypoints per robot, by id.
 ROTAS = {
-    0: [(2, 2), (5, 2), (5, 6), (2, 6)],
-    1: [(5, 5), (10, 5), (10, 9), (5, 9)],
-    2: [(18, 2), (15, 2), (15, 6), (18, 6)],
-    3: [(18, 10), (14, 10), (14, 8), (18, 8)],
+    0: [(0.75, 0.75), (1.875, 0.75), (1.875, 2.25), (0.75, 2.25)],
+    1: [(1.875, 1.875), (3.75, 1.875), (3.75, 3.375), (1.875, 3.375)],
+    2: [(6.75, 0.75), (5.625, 0.75), (5.625, 2.25), (6.75, 2.25)],
+    3: [(6.75, 3.75), (5.25, 3.75), (5.25, 3.0), (6.75, 3.0)],
 }
 
 
@@ -69,8 +69,8 @@ if __name__ == "__main__":
         "collision_policy": "resolve", "robot_collision": True, "robot_safety_margin": 0.0,
         "resolve_push": 0.05, "comm_radius": 3.0, "show_robot_links": True,
     }
-    inicios = [(2, 2), (5, 5), (18, 2), (18, 10)]
-    frota = [{"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.25}
+    inicios = [(0.75, 0.75), (1.875, 1.875), (6.75, 0.75), (6.75, 3.75)]
+    frota = [{"id": i, "type": "differential", "initial_pose": [x, y, 0.0], "radius": 0.075}
              for i, (x, y) in enumerate(inicios)]
 
     exp = SwarmExperiment(robots=frota, config=config, orientation=False)

@@ -1,6 +1,6 @@
 """Atividade: replanejar a rota quando um obstaculo aparece.
 
-O robo segue em linha reta de (2, 2) ate (18, 9). Perto de x = 8 surge uma
+O robo segue em linha reta de (0.75, 0.75) ate (6.75, 3.375). Perto de x = 3.0 surge uma
 caixa no meio do caminho. Complete replanejar(): marque a celula bloqueada na
 grade e use buscar() para calcular um desvio.
 
@@ -14,13 +14,13 @@ import numpy as np
 
 from hivebr.engine import Simulator, load_config
 
-LARGURA, ALTURA = 20.0, 12.0
-RESOLUCAO = 0.5
-INICIO = (2.0, 2.0)
-ALVO = (18.0, 9.0)
-BLOQUEIO = (10.0, 5.5, 0.6)
-RAIO_ROBO = 0.2
-MARGEM = 0.45
+LARGURA, ALTURA = 7.5, 5.0
+RESOLUCAO = 0.1875
+INICIO = (0.75, 0.75)
+ALVO = (6.75, 3.375)
+BLOQUEIO = (3.75, 2.062, 0.225)
+RAIO_ROBO = 0.075
+MARGEM = 0.169
 
 VMAX = 1.2
 KP_DIST = 1.5
@@ -88,7 +88,7 @@ def normaliza(angulo):
 
 
 def controlador(robot, world, goal, cfg, dt, lidar_readings=None):
-    if not ESTADO["replanejado"] and robot.x > 8.0:
+    if not ESTADO["replanejado"] and robot.x > 3.0:
         sim = ESTADO["sim"]
         sim.world.add_obstacle((BLOQUEIO[0], BLOQUEIO[1]), BLOQUEIO[2])
         caminho = replanejar(ESTADO["grade"], celula((robot.x, robot.y)), ESTADO["objetivo"], celula(BLOQUEIO))
@@ -101,7 +101,7 @@ def controlador(robot, world, goal, cfg, dt, lidar_readings=None):
         return {"v": 0.0, "omega": 0.0}
     dx, dy = goal[0] - robot.x, goal[1] - robot.y
     dist = math.hypot(dx, dy)
-    if dist < 0.10:
+    if dist < 0.04:
         return {"v": 0.0, "omega": 0.0}
     ang = normaliza(math.atan2(dy, dx) - robot.theta)
     v = min(VMAX, KP_DIST * dist) * max(0.0, math.cos(ang))
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["obstacles"] = []
     config["robot"]["initial_pose"] = [INICIO[0], INICIO[1], 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     ESTADO.update({"sim": sim, "grade": grade, "objetivo": objetivo})

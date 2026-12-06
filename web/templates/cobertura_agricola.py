@@ -1,6 +1,6 @@
 """Atividade: cobertura de uma area agricola em zigue-zague.
 
-O robo deve varrer o campo retangular de (2, 2) a (18, 10) em faixas paralelas.
+O robo deve varrer o campo retangular de (0.75, 0.75) a (6.75, 4.25) em faixas paralelas.
 Complete gerar_cobertura(): comece em um canto, va ate o outro lado, desca uma
 faixa e volte na direcao oposta (boustrophedon).
 
@@ -11,9 +11,9 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-X0, X1 = 2.0, 18.0
-Y0, Y1 = 2.0, 10.0
-ESPACAMENTO = 2.0
+X0, X1 = 0.75, 6.75
+Y0, Y1 = 0.75, 4.25
+ESPACAMENTO = 0.75
 VMAX = 1.2
 KP_DIST = 1.5
 KP_ANG = 4.0
@@ -34,7 +34,7 @@ def controlador(robot, world, goal, cfg, dt, lidar_readings=None):
         return {"v": 0.0, "omega": 0.0}
     dx, dy = goal[0] - robot.x, goal[1] - robot.y
     dist = math.hypot(dx, dy)
-    if dist < 0.10:
+    if dist < 0.04:
         return {"v": 0.0, "omega": 0.0}
     ang = normaliza(math.atan2(dy, dx) - robot.theta)
     v = min(VMAX, KP_DIST * dist) * max(0.0, math.cos(ang))
@@ -58,7 +58,7 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["obstacles"] = []
     config["robot"]["initial_pose"] = [caminho[0][0], caminho[0][1], 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     sim.set_robot_waypoints(0, [(x, y, math.nan) for x, y in caminho])

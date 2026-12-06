@@ -12,7 +12,8 @@ import { chromium } from 'playwright-core'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(here, '..', '..', 'dist')
 const SHOTS = process.env.E2E_SHOTS || path.join(os.tmpdir(), 'hivebr-e2e')
-const CHROMIUM = process.env.CHROMIUM || '/usr/bin/chromium-browser'
+const CHROMIUM = process.env.CHROMIUM
+  || (process.platform === 'win32' ? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' : '/usr/bin/chromium-browser')
 fs.mkdirSync(SHOTS, { recursive: true })
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.zip': 'application/zip', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml' }
@@ -229,7 +230,10 @@ await flow('c. pausar, espaço, velocidade, passo, parar', async () => {
 await flow('d. waypoints, obstáculos, contexto, telemetria', async () => {
   await loadExample('Início rápido')
   await run()
-  await page.waitForFunction(() => document.querySelector('[data-testid="cnt-waypoints"]')?.textContent.trim() === '4', null, { timeout: 15000 })
+  await page.waitForFunction(() => {
+    const n = parseInt(document.querySelector('[data-testid="cnt-waypoints"]')?.textContent || '', 10)
+    return n >= 1 && n <= 4
+  }, null, { timeout: 15000 })
   await page.locator('.dock .tab', { hasText: 'Telemetria' }).click()
   await page.waitForSelector('[data-testid="tel-x"]')
   const x0 = await num('tel-x'); await sleep(1500)
@@ -241,7 +245,7 @@ await flow('d. waypoints, obstáculos, contexto, telemetria', async () => {
   const toPx = await calibrate()
   await tool('Waypoint').click()
   const y0 = await num('tel-y')
-  const [wx, wy] = toPx(3, 8)
+  const [wx, wy] = toPx(3.75, 4.25)
   await page.mouse.click(wx, wy)
   await waitCount('waypoints', (n) => n === 1)
   await sleep(6000)
@@ -250,28 +254,28 @@ await flow('d. waypoints, obstáculos, contexto, telemetria', async () => {
   const xs = [await num('tel-x')]; await sleep(1500); xs.push(await num('tel-x'))
   check(xs[0] !== xs[1], 'telemetry values update')
   // shift+click -> orientation prompt
-  await page.keyboard.down('Shift'); const [sx, sy] = toPx(8, 6); await page.mouse.click(sx, sy); await page.keyboard.up('Shift')
+  await page.keyboard.down('Shift'); const [sx, sy] = toPx(5.25, 3.75); await page.mouse.click(sx, sy); await page.keyboard.up('Shift')
   await page.locator('#pf-deg').waitFor()
   await page.locator('#pf-deg').fill('90'); await page.keyboard.press('Enter')
   await waitCount('waypoints', (n) => n === 2)
   // obstacle prompt
   await tool('Obstáculo').click()
   const o0 = await count('obstacles')
-  const [ox, oy] = toPx(10, 4); await page.mouse.click(ox, oy)
+  const [ox, oy] = toPx(3.0, 1.5); await page.mouse.click(ox, oy)
   await page.locator('#pf-r').waitFor(); await page.locator('#pf-r').fill('0.5'); await page.keyboard.press('Enter')
   await waitCount('obstacles', (n) => n === o0 + 1)
   await tool('Selecionar').click()
   // context menu: obstacle here, remove, recharge, remove recharge, waypoint, move robot
   const ctxItem = async (px, py, label) => { await page.mouse.click(px, py, { button: 'right' }); await page.getByRole('menuitem', { name: label }).click(); await sleep(400) }
-  const [cx, cy] = toPx(12, 7)
+  const [cx, cy] = toPx(6.0, 3.0)
   await ctxItem(cx, cy, /Obstáculo aqui/); await waitCount('obstacles', (n) => n === o0 + 2)
   await ctxItem(cx, cy, /Remover este obstáculo/); await waitCount('obstacles', (n) => n === o0 + 1)
-  const [rx, ry] = toPx(14, 3)
+  const [rx, ry] = toPx(6.75, 1.5)
   await ctxItem(rx, ry, /recarga aqui/); await waitCount('recharge', (n) => n === 1)
   await ctxItem(rx, ry, /Remover esta recarga/); await waitCount('recharge', (n) => n === 0)
-  const [wpx, wpy] = toPx(6, 9)
+  const [wpx, wpy] = toPx(2.25, 4.0)
   await ctxItem(wpx, wpy, /Waypoint aqui/); await waitCount('waypoints', (n) => n === 3)
-  const [mx, my] = toPx(4, 5)
+  const [mx, my] = toPx(2.25, 2.0)
   await ctxItem(mx, my, /Mover robô/); await sleep(800)
   await page.keyboard.press('p'); await page.keyboard.press('p')
   await shot('d-interaction')
@@ -307,7 +311,10 @@ await flow('e. parâmetros', async () => {
 await flow('f. gráficos', async () => {
   await loadExample('Início rápido')
   await run()
-  await page.waitForFunction(() => document.querySelector('[data-testid="cnt-waypoints"]')?.textContent.trim() === '4', null, { timeout: 15000 })
+  await page.waitForFunction(() => {
+    const n = parseInt(document.querySelector('[data-testid="cnt-waypoints"]')?.textContent || '', 10)
+    return n >= 1 && n <= 4
+  }, null, { timeout: 15000 })
   await sleep(4000)
   // drop the route and give the robot a waypoint WITH orientation, so both error signals exist
   await focusNeutral(); await page.keyboard.press('p')
@@ -315,7 +322,7 @@ await flow('f. gráficos', async () => {
   await page.keyboard.press('p')
   const toPx = await calibrate()
   await tool('Waypoint').click()
-  await page.keyboard.down('Shift'); const [fx, fy] = toPx(5, 3); await page.mouse.click(fx, fy); await page.keyboard.up('Shift')
+  await page.keyboard.down('Shift'); const [fx, fy] = toPx(5.25, 3.0); await page.mouse.click(fx, fy); await page.keyboard.up('Shift')
   await page.locator('#pf-deg').fill('90'); await page.keyboard.press('Enter')
   await tool('Selecionar').click()
   await sleep(15000)

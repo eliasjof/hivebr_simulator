@@ -1,7 +1,7 @@
 """Atividade: cinematica de um robo diferencial (v e omega).
 
 Um robo diferencial nao anda de lado: ele avanca com v e gira com omega.
-Complete o controlador para levar o robo de (2, 2) ate (14, 6).
+Complete o controlador para levar o robo de (0.75, 0.75) ate (5.25, 2.25).
 
 Dica: v aponta para o alvo e omega corrige o erro de direcao.
 """
@@ -10,11 +10,11 @@ import math
 
 from hivebr.engine import Simulator, load_config
 
-ALVO = (14.0, 6.0)
+ALVO = (5.25, 2.25)
 VELOCIDADE_MAXIMA = 1.0   # m/s
 KP_DIST = 1.2
 KP_ANG = 3.0
-TOLERANCIA = 0.10         # m
+TOLERANCIA = 0.038         # m
 
 
 def normaliza(angulo):
@@ -54,8 +54,8 @@ def rodar(sim, limite=60.0):
 
 if __name__ == "__main__":
     config = load_config("config/default.yaml")
-    config["robot"]["initial_pose"] = [2.0, 2.0, 0.0]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["robot"]["initial_pose"] = [0.75, 0.75, 0.0]
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador_diferencial)
     sim.set_robot_waypoints(0, [(ALVO[0], ALVO[1], math.nan)])

@@ -1,8 +1,8 @@
 """Activity: route planning in a warehouse with A*.
 
-The 20 x 12 m arena is divided into 0.5 m cells. Occupied shelves are inflated
+The 7.5 x 5 m arena is divided into 0.19 m cells. Occupied shelves are inflated
 by the robot radius plus a margin. Complete heuristica(), planejar() and
-reconstruir_caminho() to drive the robot from (2, 2) to (18, 9).
+reconstruir_caminho() to drive the robot from (0.75, 0.75) to (6.75, 3.375).
 
 The console must print caminho=<number of cells>.
 """
@@ -14,13 +14,13 @@ import numpy as np
 
 from hivebr.engine import Simulator, load_config
 
-LARGURA, ALTURA = 20.0, 12.0
-RESOLUCAO = 0.5
-INICIO = (2.0, 2.0)
-ALVO = (18.0, 9.0)
-PRATELEIRAS = [(6.0, 4.0, 1.2), (11.0, 7.0, 1.4), (14.0, 3.5, 1.0)]
-RAIO_ROBO = 0.2
-MARGEM = 0.45
+LARGURA, ALTURA = 7.5, 5.0
+RESOLUCAO = 0.1875
+INICIO = (0.75, 0.75)
+ALVO = (6.75, 3.375)
+PRATELEIRAS = [(2.25, 1.5, 0.45), (4.125, 2.625, 0.525), (5.25, 1.312, 0.375)]
+RAIO_ROBO = 0.075
+MARGEM = 0.169
 
 VMAX = 1.2
 KP_DIST = 1.5
@@ -89,7 +89,7 @@ def controlador(robot, world, goal, cfg, dt, lidar_readings=None):
         return {"v": 0.0, "omega": 0.0}
     dx, dy = goal[0] - robot.x, goal[1] - robot.y
     dist = math.hypot(dx, dy)
-    if dist < 0.08:
+    if dist < 0.03:
         return {"v": 0.0, "omega": 0.0}
     ang = normaliza(math.atan2(dy, dx) - robot.theta)
     v = min(VMAX, KP_DIST * dist) * max(0.0, math.cos(ang))
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     config["world"]["obstacles"] = []
     config["robot"]["initial_pose"] = [INICIO[0], INICIO[1], 0.0]
     config["obstacles"] = [{"x": x, "y": y, "radius": r} for x, y, r in PRATELEIRAS]
-    config["waypoints"]["goal_tolerance"] = 0.20
+    config["waypoints"]["goal_tolerance"] = 0.075
 
     sim = Simulator(config=config, controller=controlador)
     sim.set_robot_waypoints(0, caminho_para_waypoints(caminho))

@@ -28,8 +28,8 @@ def pose_on_track(points: np.ndarray, index: int = 0, lookahead: int = 12):
 # ---------------------------------------------------------------------------
 def generate_random_track(
     path: Path,
-    width_m: float = 4.0,
-    height_m: float = 3.0,
+    width_m: float = 7.5,
+    height_m: float = 5.0,
     resolution: float = 0.005,
     line_width_m: float = 0.02,
     seed: int = 7,
@@ -190,8 +190,8 @@ class LineFollowerRobot(DifferentialRobot):
     @staticmethod
     def generate_track(
         path: Path = Path("config") / "line_track.png",
-        width_m: float = 4.0,
-        height_m: float = 3.0,
+        width_m: float = 7.5,
+        height_m: float = 5.0,
         resolution: float = 0.005,
         line_width_m: float = 0.02,
         seed: int = 7,

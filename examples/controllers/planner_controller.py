@@ -13,7 +13,7 @@ Uso
         planner_class=RRTStarPlanner,
         planner_kwargs=dict(step_size=0.5, max_iter=2000, rewire_radius=1.0),
         robot_type="holonomic",
-        robot_radius=0.3,
+        robot_radius=0.075,
     )
 
     sim = Simulator(config=config, controller=ctrl.controller,
