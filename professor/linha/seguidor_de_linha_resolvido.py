@@ -1,6 +1,6 @@
 """Solução do professor: seguidor de linha com PID e sensores TCRT5000.
 
-Esta é a versão resolvida da atividade ``volta-completa``. O arquivo fica em
+Esta é a versão resolvida do exemplo ``seguidor_de_linha``. O arquivo fica em
 ``professor/linha`` e não entra no build do HiveBr Web.
 
 O script:

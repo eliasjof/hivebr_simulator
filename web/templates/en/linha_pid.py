@@ -4,6 +4,17 @@ The PID adds three actions: proportional (current error), integral (accumulated
 error) and derivative (error variation). Complete the update() method of the
 class and use the controller to complete one lap.
 
+Step by step:
+  1. accumulate the error: integral += erro * dt;
+  2. clamp the integral to [-LIMITE_INTEGRAL, +LIMITE_INTEGRAL];
+  3. compute the derivative: (erro - anterior) / dt;
+  4. combine: omega = KP*erro + KI*integral + KD*derivada;
+  5. store anterior = erro and return omega.
+
+Tuning: start with KI and KD equal to zero and raise KP until the robot follows
+the line; then add KD to reduce oscillation and KI to remove the error that is
+left in the curves.
+
 The normalized error ranges from -1 (line to the right) to +1 (line to the left).
 """
 
@@ -33,8 +44,12 @@ class ControladorPID:
 
     def update(self, erro, dt):
         """Return omega for the current error."""
-        # TODO: accumulate integral, compute the derivative, apply the gains and
-        # clamp the integral to [-limite_integral, +limite_integral].
+        # TODO: follow the step by step at the top of the file:
+        #   self.integral += erro * dt
+        #   clamp self.integral to [-self.limite_integral, self.limite_integral]
+        #   derivada = (erro - self.anterior) / dt
+        #   omega = self.kp*erro + self.ki*self.integral + self.kd*derivada
+        #   self.anterior = erro
         raise NotImplementedError
 
 

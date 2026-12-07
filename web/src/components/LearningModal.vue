@@ -454,6 +454,21 @@ async function onImportFile(event) {
           <div class="goals" :aria-label="t('learn.goals')">
             <span v-for="g in a.goals" :key="g.kind" class="tag">{{ goalText(g) }}</span>
           </div>
+          <details v-if="a.hints?.length || a.steps?.length" class="guide">
+            <summary>{{ t('learn.guide') }}</summary>
+            <template v-if="a.steps?.length">
+              <p class="guide-h">{{ t('learn.steps') }}</p>
+              <ol class="steps">
+                <li v-for="key in a.steps" :key="key">{{ t(key) }}</li>
+              </ol>
+            </template>
+            <template v-if="a.hints?.length">
+              <p class="guide-h">{{ t('learn.hints') }}</p>
+              <ul class="hints">
+                <li v-for="key in a.hints" :key="key">{{ t(key) }}</li>
+              </ul>
+            </template>
+          </details>
           <div class="act-f">
             <span class="muted small">{{ trackLabel(a) }}</span>
             <span class="stars">
@@ -549,6 +564,11 @@ async function onImportFile(event) {
 .act-h { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 .act p { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); line-height: 1.45; }
 .goals { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.guide { font-size: var(--fs-xs); color: var(--text-muted); }
+.guide summary { cursor: pointer; color: var(--accent); }
+.guide-h { margin: var(--sp-2) 0 0; font-weight: 600; color: var(--text); }
+.guide ol, .guide ul { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.4; }
+.guide .steps li::marker { color: var(--accent); font-weight: 600; }
 .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-pill); font-size: var(--fs-xs); }
 .pill.done { background: var(--surface-3); color: var(--text); }
 .pill.on { background: var(--accent-soft); color: var(--accent); }

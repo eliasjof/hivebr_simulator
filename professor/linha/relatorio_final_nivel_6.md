@@ -52,6 +52,13 @@ o anterior dividida pelo passo de tempo. Quando os sensores perdem a linha, o
 integral é zerado e o robô gira na direção do último erro conhecido, o que
 permite recuperar a pista em vez de seguir em frente às cegas.
 
+A atividade de parada na faixa de chegada usa o mesmo controlador proporcional e
+acrescenta uma condição de término. Uma faixa preta é desenhada perpendicularmente
+à pista no ponto inicial; quando o robô completa a volta e os cinco sensores leem
+preto ao mesmo tempo, o controlador zera a velocidade e anuncia a chegada. O
+desafio é distinguir a faixa transversal da linha que o robô vem seguindo, sem
+parar cedo demais em uma curva.
+
 ## 3) Resultados e Discussão
 
 ### Atividades concluídas
@@ -60,7 +67,7 @@ permite recuperar a pista em vez de seguir em frente às cegas.
 | ---: | --- | ---: | ---: |
 | 6 | Seguidor bang-bang | 2/3 | 60 XP |
 | 6 | Seguidor proporcional | 3/3 | 70 XP |
-| 6 | Volta completa | 3/3 | 100 XP |
+| 6 | Parada na faixa de chegada | 2/3 | 100 XP |
 | 6 | Seguidor de linha adaptativo | 3/3 | 80 XP |
 | 6 | Seguidor de linha com classe PID | 3/3 | 70 XP |
 
@@ -83,6 +90,8 @@ para comparar as tendências, não como medida absoluta de desempenho.
   velocidade menor nas curvas compensa o tempo perdido nas retas.
 - PID: uma volta em cerca de 26,5 s, com erro máximo próximo de 0,20 m e a
   melhor recuperação depois de um desvio provocado.
+- Faixa de chegada: uma volta em cerca de 52,5 s na pista atual, terminando com
+  os cinco sensores sobre a faixa preta e o robô parado.
 
 A comparação mostra que o bang-bang é o mais fácil de implementar, mas o mais
 suscetível a oscilação. O proporcional melhora bastante o conforto da correção.
@@ -103,8 +112,9 @@ captura do momento em que o robô perde a linha e gira para recuperá-la.
 O nível 6 cumpriu o objetivo de reunir todos os exercícios do seguidor de linha
 em um único bloco. Começar pelo bang-bang ajuda a entender o papel do erro e do
 limiar; o proporcional introduz o ganho; o adaptativo mostra como a velocidade
-interage com a correção; e o PID fecha o ciclo com os termos integral e
-derivativo. O projeto final consolida a comparação no relatório. A principal
+interage com a correção; o PID fecha o ciclo com os termos integral e derivativo;
+e a faixa de chegada exercita a leitura conjunta dos sensores como evento de
+parada. O projeto final consolida a comparação no relatório. A principal
 dificuldade foi ajustar os ganhos sem aumentar a oscilação, e a principal
 aprendizagem foi perceber que o melhor controlador depende do compromisso entre
 tempo de volta, erro máximo e robustez à perda de linha.

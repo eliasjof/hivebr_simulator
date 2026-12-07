@@ -18,6 +18,7 @@ logs/
 
 # Generated line-following tracks
 config/line_track.png
+config/line_chegada.png
 config/line_drawn.png
 
 # Deploy credentials: never commit

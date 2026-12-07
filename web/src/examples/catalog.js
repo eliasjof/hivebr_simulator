@@ -180,6 +180,11 @@ const ENTRIES = [
     en: { filename: 'line_proportional.py', title: 'Proportional line follower', description: 'Activity: implement omega = KP*error and finish a lap with a small error.', tags: ['line', 'proportional', 'activity'], robots: '1 line follower' },
   },
   {
+    id: 'linha_chegada', file: 'linha_chegada.py', group: 'tutorial', category: 'linha', level: 6, order: 55,
+    pt: { title: 'Parada na faixa de chegada', description: 'Atividade: detecte a faixa transversal com os cinco sensores e pare o robô sobre ela ao completar a volta.', tags: ['linha', 'chegada', 'sensores', 'atividade'], robots: '1 seguidor de linha', notes: 'Grava config/line_chegada.png na pasta de trabalho a cada execução.' },
+    en: { filename: 'line_arrival.py', title: 'Stop at the finish stripe', description: 'Activity: detect the cross stripe with all five sensors and stop the robot on it at the end of the lap.', tags: ['line', 'finish stripe', 'sensors', 'activity'], robots: '1 line follower', notes: 'Writes config/line_chegada.png to the working folder on every run.' },
+  },
+  {
     id: 'grid_bfs', file: 'grid_bfs.py', group: 'advanced', category: 'planejamento', level: 4, order: 10,
     pt: { title: 'Planejamento com BFS', description: 'Atividade: complete a busca em largura, reconstrua o caminho e publique os waypoints até (6.375, 3.375).', tags: ['BFS', 'planejamento', 'grade', 'atividade'], robots: '1 B-bot diferencial' },
     en: { filename: 'grid_bfs.py', title: 'BFS path planning', description: 'Activity: complete the breadth-first search, rebuild the path and publish the waypoints to (6.375, 3.375).', tags: ['BFS', 'planning', 'grid', 'activity'], robots: '1 differential B-bot' },

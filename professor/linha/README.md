@@ -13,7 +13,8 @@ aqui aparece para o aluno.
 | `linha_rodas_resolvido.py` | Solução da atividade `linha-rodas`: velocidades da roda esquerda e da direita, no estilo de um sketch Arduino, convertidas para `(v, omega)`. |
 | `faixa_adaptativa_resolvido.py` | Solução da atividade `faixa-adaptativa`: velocidade `BASE * (1 - 0.35 * |erro|)` com piso em `VELOCIDADE_MINIMA` e correção proporcional. |
 | `linha_pid_resolvido.py` | Solução da atividade `linha-pid`: classe `ControladorPID` com integral saturado e derivada. |
-| `seguidor_de_linha_resolvido.py` | Referência da atividade `volta-completa`: PID completo com recuperação quando a linha é perdida. |
+| `linha_chegada_resolvido.py` | Solução da atividade `linha-chegada`: detecta a faixa transversal quando todos os sensores leem preto e para o robô. |
+| `seguidor_de_linha_resolvido.py` | Referência do exemplo `seguidor_de_linha`: PID completo com recuperação quando a linha é perdida. |
 | `relatorio_final_nivel_6.md` | Modelo de relatório do projeto final do nível 6, já dentro da rubrica. |
 
 ## Como rodar fora do navegador
@@ -35,6 +36,7 @@ PYTHONPATH=src python professor/linha/linha_proporcional_resolvido.py
 PYTHONPATH=src python professor/linha/linha_rodas_resolvido.py
 PYTHONPATH=src python professor/linha/faixa_adaptativa_resolvido.py
 PYTHONPATH=src python professor/linha/linha_pid_resolvido.py
+PYTHONPATH=src python professor/linha/linha_chegada_resolvido.py
 PYTHONPATH=src python professor/linha/seguidor_de_linha_resolvido.py
 ```
 
@@ -89,10 +91,11 @@ tangente. Assim, os scripts das atividades só implementam o controlador.
   self.anterior = erro
   return self.kp * erro + self.ki * self.integral + self.kd * derivada
   ```
-- **`volta-completa`**: o arquivo `seguidor_de_linha_resolvido.py` já traz o PID
-  completo. O ponto principal é reduzir `v` em `|erro|` grande e, quando
-  `robot.line_lost` for verdadeiro, zerar o integral e girar na direção do
-  último erro.
+- **`linha-chegada`**: o arquivo `linha_chegada_resolvido.py` usa o controlador
+  proporcional e para quando `np.all(robot.sensor_readings > LIMIAR)`. A faixa é
+  desenhada perpendicular à pista no ponto inicial, então a detecção só acontece
+  depois de uma volta completa. O ponto principal é não confundir a faixa com as
+  curvas da pista.
 
 ## Projeto final do nível 6
 
