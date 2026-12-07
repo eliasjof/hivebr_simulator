@@ -4,6 +4,17 @@ O PID soma tres acoes: proporcional (erro atual), integral (erro acumulado) e
 derivativa (variacao do erro). Complete o metodo update() da classe e use o
 controlador para completar uma volta.
 
+Passo a passo:
+  1. acumule o erro: integral += erro * dt;
+  2. limite o integral em [-LIMITE_INTEGRAL, +LIMITE_INTEGRAL];
+  3. calcule a derivada: (erro - anterior) / dt;
+  4. combine: omega = KP*erro + KI*integral + KD*derivada;
+  5. guarde anterior = erro e devolva omega.
+
+Sintonia: comece com KI e KD iguais a zero e aumente KP ate o robo seguir a
+linha; depois acrescente KD para reduzir a oscilacao e KI para corrigir o erro
+que sobra nas curvas.
+
 O erro normalizado vale -1 (linha a direita) a +1 (linha a esquerda).
 """
 
@@ -33,8 +44,12 @@ class ControladorPID:
 
     def update(self, erro, dt):
         """Devolve omega para o erro atual."""
-        # TODO: acumule integral, calcule a derivada, aplique os ganhos e
-        # limite o integral em [-limite_integral, +limite_integral].
+        # TODO: siga o passo a passo do topo do arquivo:
+        #   self.integral += erro * dt
+        #   limite self.integral em [-self.limite_integral, self.limite_integral]
+        #   derivada = (erro - self.anterior) / dt
+        #   omega = self.kp*erro + self.ki*self.integral + self.kd*derivada
+        #   self.anterior = erro
         raise NotImplementedError
 
 

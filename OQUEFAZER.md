@@ -92,11 +92,11 @@ Status: estrutura concluída nesta rodada; conteúdo completo fica para a Fase 3
   xp: 0,
   activeId: null,
   activities: {
-    'volta-completa': {
+    'linha-chegada': {
       done: true,
       stars: 3,
       at: 1699999999999,
-      evidence: { laps: 2, bestLap: 18.4, maxLineError: 0.03, collisions: 0 }
+      evidence: { laps: 1, bestLap: 18.4, maxLineError: 0.03, collisions: 0 }
     }
   },
   badges: ['primeiro-passo', 'piloto-de-linha'],
@@ -180,7 +180,7 @@ As três medalhas atuais já receberam emoji. A lista completa proposta é:
 | Diferencial | ⚙️ | controlar v/ω | `diferencial-vomega` |
 | Alvo alcançado | 🎯 | chegar ao alvo | `chegar-alvo` |
 | Orientação | 🧭 | chegar com orientação | `chegar-alvo-orientacao` |
-| Piloto de linha | 🏁 | completar uma volta | `volta-completa` |
+| Piloto de linha | 🏁 | completar uma volta e parar na faixa de chegada | `linha-chegada` |
 | Bang-bang | ⚡ | seguir linha com bang-bang | `linha-bangbang` |
 | Proporcional | 📏 | seguir linha com controle proporcional | `linha-proporcional` |
 | Desviador | 🛡️ | desviar sem colidir | `desvio-limpo` |
@@ -1084,21 +1084,22 @@ concluído.
 Status: **concluída e validada** nesta rodada.
 
 - O nível 6 (`learn.level.6`) reúne todas as atividades da trilha `linha`:
-  `linha-bangbang`, `linha-proporcional`, `volta-completa`, `faixa-adaptativa`
+  `linha-bangbang`, `linha-proporcional`, `linha-chegada`, `faixa-adaptativa`
   e `linha-pid`. O nível 2 ficou apenas com cinemática e navegação.
 - O projeto final `projeto-final-6` é feito no relatório, com rubrica de nível 6
   (5 seções, 400 palavras e nenhum TODO). Ele usa o mesmo fluxo
   `createLearningReport`/`submitLearningReport` dos demais níveis.
 - `XP_THRESHOLDS` passou a `[0, 300, 800, 1500, 2200, 3000]` e a conquista
-  `seguidor` exige as quatro atividades centrais e o projeto final do nível.
-- O catálogo marca os oito exemplos de `category: 'linha'` no nível 6, então o
+  `seguidor` exige as atividades centrais e o projeto final do nível.
+- O catálogo marca os exemplos de `category: 'linha'` no nível 6, então o
   filtro de níveis da galeria acompanha a trilha.
-- A pasta `professor/linha/` guarda as respostas: versões resolvidas dos cinco
-  scripts, um README de correção e o modelo
+- A pasta `professor/linha/` guarda as respostas: versões resolvidas das
+  atividades, um README de correção e o modelo
   `relatorio_final_nivel_6.md`. A pasta fica fora de `web/templates`, do
   catálogo e do `hivebr-py.zip`.
-- Os cinco scripts resolvidos rodam no harness Python e completam pelo menos
-  uma volta; o PID completo faz duas voltas em ~31 s por volta.
+- Os scripts resolvidos rodam no harness Python e completam pelo menos uma
+  volta; o PID completo faz duas voltas em ~31 s por volta e o script de chegada
+  imprime `CHEGADA DETECTADA` ao reencontrar a faixa.
 - Testes Node de currículo, i18n, exemplos e professor passam; o build e o
   `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios.
 

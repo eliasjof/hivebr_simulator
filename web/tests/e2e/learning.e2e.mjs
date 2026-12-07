@@ -186,6 +186,14 @@ function solved(name) {
       name,
     )
   }
+  if (name === 'linha_chegada.py') {
+    return replaceAll(
+      source,
+      '    return False',
+      '    return bool(np.all(robot.sensor_readings > LIMIAR))',
+      name,
+    )
+  }
   if (name === 'scara_esteira.py') {
     let out = replaceAll(
       source,
@@ -294,6 +302,7 @@ const CASES = [
   { id: 'scara-dh', level: 5, template: 'scara_dh.py', badge: 'dh', xp: 100 },
   { id: 'scara-esteira', level: 5, template: 'scara_esteira.py', badge: 'scara', xp: 130, urdf: true },
   { id: 'linha-bangbang', level: 6, template: 'linha_bangbang.py', badge: 'bangbang', xp: 60 },
+  { id: 'linha-chegada', level: 6, template: 'linha_chegada.py', badge: 'piloto-de-linha', xp: 100 },
 ]
 await boot()
 await page.locator('select.speed').selectOption('4')
