@@ -1,0 +1,1 @@
+# Código da simulação disponível na conversa.
