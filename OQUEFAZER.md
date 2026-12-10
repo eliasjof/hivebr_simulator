@@ -1211,6 +1211,10 @@ Status: **concluída e validada** nesta rodada.
   começam sobrepostos; permite comparar trajetórias sem interferência.
 - Cada robô recebe seus ganhos via atributo `robot.pid_params` (definido no
   `main`), lido pelo controlador `line_pid_controller_teacher`.
+- A pose inicial é aplicada após criar o simulador, com
+  `robot.set_pose_on_track(pontos)` (mesmo padrão das demais atividades), então
+  os seis robôs partem exatamente do mesmo ponto/tangente. A velocidade segue a
+  fórmula do professor: `v = BASE * (1 - |erro|)`.
 - Tempos de volta por robô aparecem no painel ("Toggle Times").
 - Registrado no catálogo (`catalog.js`) como exemplo tutorial nível 6,
   categoria "linha", ordem 35, tags `didático`, `professor`, `comparação`.
