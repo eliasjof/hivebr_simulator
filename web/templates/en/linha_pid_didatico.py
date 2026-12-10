@@ -43,6 +43,13 @@ TRACK_PATH = Path("config") / "line_track.png"
 BASE = 0.30
 MAX_OMEGA = 8.0  # maximum angular velocity (rad/s) for every robot
 
+# Teacher option: generate the comparison charts at the end of the run.
+# Set it to False to run the demo in the simulator only.
+SHOW_CHARTS = True
+
+# |error| below this value counts as "on the line" in the report.
+ON_LINE_THRESHOLD = 0.05
+
 # ---------------------------------------------------------------------------
 # TEACHER'S PID CLASS (with anti-windup via integral saturation)
 # ---------------------------------------------------------------------------
@@ -85,6 +92,9 @@ GAIN_SETS = [
 # PID instances per robot (key = id(robot)).
 _PID_INSTANCES: dict[int, ControladorPID] = {}
 
+# |error| samples per robot (key = id(robot)) for the report and charts.
+_RUN_STATS: dict[int, dict] = {}
+
 
 def line_pid_controller_teacher(robot, world, goal, cfg, dt, lidar_readings=None):
     """Line-following controller using per-robot ControladorPID (robot.pid_params)."""
@@ -94,6 +104,11 @@ def line_pid_controller_teacher(robot, world, goal, cfg, dt, lidar_readings=None
 
     robot.read_line_sensors(line_map)
     error = robot.line_error
+
+    # Record |error| samples for the teacher report/charts.
+    stats = _RUN_STATS.setdefault(id(robot), {"times": [], "errors": []})
+    stats["times"].append(float(robot.time))
+    stats["errors"].append(abs(float(error)))
 
     # Retrieve or create PID instance for this robot
     pid = _PID_INSTANCES.get(id(robot))
@@ -118,7 +133,101 @@ def line_pid_controller_teacher(robot, world, goal, cfg, dt, lidar_readings=None
     return {"v": velocity, "omega": omega}
 
 
+def _pid_summary(sim):
+    """Summarize the recorded samples: mean error, max error and % on line."""
+    rows = []
+    for i, robot in enumerate(sim.robots):
+        stats = _RUN_STATS.get(id(robot)) or {}
+        errors = stats.get("errors") or []
+        if not errors:
+            continue
+        rows.append(
+            {
+                "index": i,
+                "label": GAIN_SETS[i]["label"],
+                "times": stats["times"],
+                "errors": errors,
+                "mean": sum(errors) / len(errors),
+                "max": max(errors),
+                "on_line": 100.0
+                * sum(1 for e in errors if e <= ON_LINE_THRESHOLD)
+                / len(errors),
+            }
+        )
+    return rows
+
+
+def print_pid_metrics(sim):
+    """Print the mean/max error table per configuration."""
+    rows = _pid_summary(sim)
+    if not rows:
+        return
+    print("\n===== Tracking metrics (normalized |error|) =====")
+    for row in rows:
+        print(
+            f"  B-Bot{row['index']} [{row['label']:3s}]: "
+            f"mean={row['mean']:.3f} | max={row['max']:.3f} | "
+            f"on line={row['on_line']:.0f}%"
+        )
+
+
+def plot_pid_stats(sim):
+    """Build the comparison charts for the 6 controllers (teacher option)."""
+    rows = _pid_summary(sim)
+    if not rows:
+        return
+
+    import matplotlib.pyplot as plt
+
+    labels = [row["label"] for row in rows]
+    positions = list(range(len(rows)))
+    width = 0.38
+
+    # Figure 1: mean and maximum error per configuration.
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.bar(
+        [p - width / 2 for p in positions],
+        [row["mean"] for row in rows],
+        width,
+        label="Mean |e|",
+    )
+    ax.bar(
+        [p + width / 2 for p in positions],
+        [row["max"] for row in rows],
+        width,
+        label="Max |e|",
+    )
+    ax.set_xticks(positions)
+    ax.set_xticklabels(labels)
+    ax.set_xlabel("Configuration")
+    ax.set_ylabel("Normalized error (0 = line center)")
+    ax.set_title("Line-following error per PID configuration")
+    ax.grid(True, axis="y", alpha=0.3)
+    ax.legend()
+    plt.show()
+
+    # Figure 2: absolute error over time.
+    fig, ax = plt.subplots(figsize=(7, 4))
+    for row in rows:
+        # Cap at ~1500 points per robot to keep the browser figure light.
+        stride = max(1, len(row["times"]) // 1500)
+        ax.plot(
+            row["times"][::stride],
+            row["errors"][::stride],
+            label=f"{row['label']} ({row['on_line']:.0f}% on line)",
+        )
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Normalized |error|")
+    ax.set_title("Absolute error over time")
+    ax.grid(True, alpha=0.3)
+    ax.legend(ncol=2, fontsize=8)
+    plt.show()
+
+
 def main():
+    # Clear samples from the previous run (reopening/repeating does not stack).
+    _RUN_STATS.clear()
+
     # Load base line follower config
     config = load_config("config/line_follower.yaml")
 
@@ -178,6 +287,7 @@ def main():
     print()
     print("Press Space or click Start to begin.")
     print("'Toggle Times' button shows/hides per-robot lap times.")
+    print(f"Charts at the end: {'ENABLED' if SHOW_CHARTS else 'disabled'}")
 
     sim.run()
 
@@ -196,6 +306,12 @@ def main():
             print(f"{tag}: completed in {robot.finish_time:.2f}s.")
         else:
             print(f"{tag}: stopped at {robot.time:.2f}s without completing laps.")
+
+    # Tracking metrics (always in the console) and charts (teacher option)
+    print_pid_metrics(sim)
+    if SHOW_CHARTS:
+        plot_pid_stats(sim)
+        print("Charts generated in the Figures tab.")
 
 
 if __name__ == "__main__":

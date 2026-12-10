@@ -101,8 +101,8 @@ const ENTRIES = [
   },
   {
     id: 'linha_pid_didatico', file: 'linha_pid_didatico.py', group: 'tutorial', category: 'linha', level: 6, order: 35,
-    pt: { title: 'PID Didático (6 robôs: P, I, D, PI, PD, PID)', description: 'Seis robôs na mesma pista, cada um com uma configuração clássica de PID isolada e combinada. Visualiza o efeito de cada termo. Ideal para demonstração do professor.', tags: ['linha', 'PID', 'didático', 'professor', 'comparação'], robots: '6 seguidores de linha' },
-    en: { filename: 'linha_pid_didatico.py', title: 'PID Didactic (6 robots: P, I, D, PI, PD, PID)', description: 'Six robots on the same track, each with a classic PID configuration isolated and combined. Visualizes the effect of each term. Ideal for teacher demonstration.', tags: ['line', 'PID', 'didactic', 'teacher', 'comparison'], robots: '6 line followers' },
+    pt: { title: 'PID Didático (6 robôs: P, I, D, PI, PD, PID)', description: 'Seis robôs na mesma pista, cada um com uma configuração clássica de PID isolada e combinada. Visualiza o efeito de cada termo. Ideal para demonstração do professor: a opção MOSTRAR_GRAFICOS gera os gráficos de erro médio, erro máximo e tempo na linha ao final.', tags: ['linha', 'PID', 'didático', 'professor', 'comparação'], robots: '6 seguidores de linha' },
+    en: { filename: 'linha_pid_didatico.py', title: 'PID Didactic (6 robots: P, I, D, PI, PD, PID)', description: 'Six robots on the same track, each with a classic PID configuration isolated and combined. Visualizes the effect of each term. Ideal for teacher demonstration: the SHOW_CHARTS option plots mean error, max error and time on line at the end.', tags: ['line', 'PID', 'didactic', 'teacher', 'comparison'], robots: '6 line followers' },
   },
   {
     id: 'multi_robot_differential', file: 'multi_robot_differential.py', group: 'advanced', category: 'multirobo', level: 4, order: 30,
