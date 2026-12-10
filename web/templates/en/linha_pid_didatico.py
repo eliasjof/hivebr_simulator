@@ -41,6 +41,7 @@ from hivebr.engine.robots import LineFollowerRobot
 
 TRACK_PATH = Path("config") / "line_track.png"
 BASE = 0.30
+MAX_OMEGA = 8.0  # maximum angular velocity (rad/s) for every robot
 
 # ---------------------------------------------------------------------------
 # TEACHER'S PID CLASS (with anti-windup via integral saturation)
@@ -73,12 +74,12 @@ class ControladorPID:
 # Each dict creates an independent ControladorPID instance.
 # ---------------------------------------------------------------------------
 GAIN_SETS = [
-    {"label": "P",       "kp": 3.0,  "ki": 0.0,  "kd": 0.0,  "integral_limit": 1.0},
-    {"label": "I",       "kp": 0.0,  "ki": 0.05, "kd": 0.0,  "integral_limit": 1.0},
-    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.6,  "integral_limit": 1.0},
-    {"label": "PI",      "kp": 3.0,  "ki": 0.05, "kd": 0.0,  "integral_limit": 1.0},
-    {"label": "PD",      "kp": 3.0,  "ki": 0.0,  "kd": 0.6,  "integral_limit": 1.0},
-    {"label": "PID",     "kp": 3.0,  "ki": 0.05, "kd": 0.6,  "integral_limit": 1.0},
+    {"label": "P",       "kp": 8.0,  "ki": 0.0,  "kd": 0.0,  "integral_limit": 8.0},
+    {"label": "I",       "kp": 0.0,  "ki": 0.1,  "kd": 0.0,  "integral_limit": 8.0},
+    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.3,  "integral_limit": 8.0},
+    {"label": "PI",      "kp": 8.0,  "ki": 0.1,  "kd": 0.0,  "integral_limit": 8.0},
+    {"label": "PD",      "kp": 8.0,  "ki": 0.0,  "kd": 0.3,  "integral_limit": 8.0},
+    {"label": "PID",     "kp": 8.0,  "ki": 0.1,  "kd": 0.3,  "integral_limit": 8.0},
 ]
 
 # PID instances per robot (key = id(robot)).
@@ -125,6 +126,9 @@ def main():
     pontos = LineFollowerRobot.generate_track(TRACK_PATH)
     config["world"]["line_map_image"] = str(TRACK_PATH)
 
+    # Same turning limit for every robot (rad/s)
+    config["robot"]["max_omega"] = MAX_OMEGA
+
     num_robots = len(GAIN_SETS)
 
     # Create the fleet of 6 line_follower robots. The final pose is applied
@@ -166,6 +170,7 @@ def main():
     print(f"=== PID Didactic: {num_robots} robots on same track ===")
     print(f"Start point: ({x0:.2f}, {y0:.2f}, {math.degrees(theta0):.1f}°)")
     print("Robot-robot collision: DISABLED")
+    print(f"Maximum angular velocity: {MAX_OMEGA:.1f} rad/s")
     print("Velocity: v = BASE * (1 - |error|)")
     print()
     for i, g in enumerate(GAIN_SETS):
