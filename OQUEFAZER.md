@@ -1200,6 +1200,26 @@ Status: **concluída e validada** nesta rodada.
 Validação: `node --test "tests/**/*.test.mjs"` 66/66,
 `node tests/e2e/learning.e2e.mjs` 20/20 e `npm run build` concluído.
 
+## Fase 15 — PID Didático (6 robôs: P, I, D, PI, PD, PID)
+
+Status: **concluída e validada** nesta rodada.
+
+- Novo template `linha_pid_didatico.py` (PT/EN) com 6 robôs LineFollower na
+  mesma pista, partindo do mesmo ponto, cada um com uma configuração clássica:
+  **P**, **I**, **D**, **PI**, **PD** e **PID** completos.
+- Colisão robô-robô desativada (`interaction.robot_collision: false`) pois
+  começam sobrepostos; permite comparar trajetórias sem interferência.
+- Cada robô recebe seus ganhos via atributo `robot.pid_params` (definido no
+  `main`), lido pelo controlador `line_pid_controller_teacher`.
+- Tempos de volta por robô aparecem no painel ("Toggle Times").
+- Registrado no catálogo (`catalog.js`) como exemplo tutorial nível 6,
+  categoria "linha", ordem 35, tags `didático`, `professor`, `comparação`.
+- Ideal para demonstração em sala: o professor ativa o modo professor,
+  abre a galeria → "Linha" → "PID Didático" e roda a simulação.
+
+Validação: `node --test "tests/**/*.test.mjs"` 66/66,
+`node tests/e2e/learning.e2e.mjs` 21/21 e `npm run build` concluído.
+
 ## Riscos e cuidados
 
 1. **Progresso local**: pode ser perdido ao limpar o navegador; exportar/importar resolve.

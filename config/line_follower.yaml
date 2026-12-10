@@ -37,8 +37,8 @@ robot:
   length: 0.10
   width: 0.10
   radius: 0.05
-  max_speed: 0.6
-  max_omega: 3.5
+  max_speed: 2.0
+  max_omega: 8.0
   path_max_length: 4000
   # Sensores analógicos de linha (TCRT5000): use 2, 5 ou 8
   num_sensors: 5

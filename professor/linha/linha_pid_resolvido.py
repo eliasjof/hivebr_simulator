@@ -9,16 +9,17 @@ derivativa (variação do erro). O erro normalizado vale -1 (linha à direita) a
 """
 
 from pathlib import Path
+import numpy as np
 
 from hivebr.engine import Simulator, load_config
 from hivebr.engine.robots import LineFollowerRobot
 
 TRACK_PATH = Path("config") / "line_track.png"
-KP = 4.0
-KI = 0.05
-KD = 0.9
-LIMITE_INTEGRAL = 1.0
-BASE = 0.30
+KP = 8.0
+KI = 0.1
+KD = 0.2
+LIMITE_INTEGRAL = 5.0
+BASE = 0.5
 
 
 class ControladorPID:
@@ -56,7 +57,8 @@ def controlador_pid(robot, world, goal, cfg, dt, lidar_readings=None):
     erro = robot.line_error
     omega = PID.update(erro, dt)
     omega = max(-robot.max_omega, min(robot.max_omega, omega))
-    return {"v": BASE, "omega": omega}
+    v = BASE*(1 - np.abs(erro))
+    return {"v": v, "omega": omega}
 
 
 def rodar(sim, voltas=1, limite=90.0):
