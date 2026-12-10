@@ -1220,6 +1220,26 @@ Status: **concluída e validada** nesta rodada.
 Validação: `node --test "tests/**/*.test.mjs"` 66/66,
 `node tests/e2e/learning.e2e.mjs` 21/21 e `npm run build` concluído.
 
+## Fase 16 — Cada atividade abre seu próprio script
+
+Status: **concluída e validada** nesta rodada.
+
+- Antes, ao iniciar uma atividade no modal “Aprender”, o código era carregado na
+  aba ativa, renomeando-a e substituindo o que o aluno estava editando. Agora
+  cada atividade abre em uma **aba própria**: o script anterior é preservado.
+- `loadExample(ex, { newTab: true })` cria uma nova aba com o template. Se a
+  atividade já havia sido aberta (mesmo nome de arquivo), a aba existente é
+  reaberta para manter as edições do aluno em vez de duplicar.
+- Arquivos auxiliares de exemplos com múltiplos arquivos (por exemplo
+  `scara_cell.urdf`) também são preservados ao reabrir uma atividade da trilha.
+- A galeria (“Carregar no editor”) mantém o comportamento anterior: substitui a
+  aba ativa, com confirmação de descarte.
+- O E2E de aprendizagem passou a verificar que iniciar uma atividade não remove
+  a aba de nenhuma atividade anterior.
+
+Validação: `node --test "tests/**/*.test.mjs"` 66/66,
+`node tests/e2e/learning.e2e.mjs` 21/21 e `npm run build` concluído.
+
 ## Riscos e cuidados
 
 1. **Progresso local**: pode ser perdido ao limpar o navegador; exportar/importar resolve.

@@ -187,7 +187,9 @@ async function start(activity) {
   }
   const example = catalog.value.find((e) => e.id === activity.exampleId)
   if (example) {
-    const ok = await loadExample(example)
+    // Each activity opens in its own script, so starting a new one never
+    // replaces whatever the student was already editing.
+    const ok = await loadExample(example, { newTab: true })
     if (!ok) return
   }
   setActiveActivity(activity.id)
