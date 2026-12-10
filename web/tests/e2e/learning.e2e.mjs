@@ -307,6 +307,10 @@ const CASES = [
 await boot()
 await page.locator('select.speed').selectOption('4')
 
+// Starting an activity must open its own script and never replace the one the
+// student was already editing.
+const openedTemplates = []
+
 for (const item of CASES) {
   await test(`level ${item.level}: ${item.id} is editable, runs and completes`, async () => {
     await startActivity(item.id, item.level)
@@ -327,6 +331,14 @@ for (const item of CASES) {
     // instead of scraping only the visible lines.
     const tabName = (await page.locator('.etab.on .nm').innerText()).trim()
     check(tabName === item.template, `wrong example loaded: ${tabName}`)
+    openedTemplates.push(item.template)
+    const openTabNames = (await page.locator('.etab .nm').allInnerTexts()).map((n) => n.trim())
+    for (const previous of openedTemplates) {
+      check(
+        openTabNames.includes(previous),
+        `starting ${item.template} replaced the script of a previous activity: ${previous} is gone`,
+      )
+    }
     const template = fs.readFileSync(path.join(WEB, 'templates', item.template), 'utf8')
     check(/# TODO/.test(template), 'the template must still contain a TODO for the student')
 

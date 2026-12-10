@@ -503,10 +503,25 @@ export async function confirmDiscard(what) {
   })
   return !!r
 }
-export async function loadExample(ex) {
-  if (!(await confirmDiscard(t('discard.what_example', { title: ex.title })))) return false
-  replaceCode(ex.source, { fileName: ex.filename || `${ex.id}.py` })
-  loadExampleFiles(ex.files)
+export async function loadExample(ex, { newTab = false } = {}) {
+  const fileName = normalizeFileName(ex.filename || `${ex.id}.py`)
+  if (newTab) {
+    // Learning activities always get their own script. If the student already
+    // opened this activity before, reopen that tab so their work is kept
+    // instead of overwriting the script they were editing.
+    const existing = store.tabs.find((tab) => tab.name === fileName)
+    if (existing) {
+      syncActive()
+      existing.open = true
+      loadTab(existing)
+    } else {
+      addTab(fileName, ex.source)
+    }
+  } else {
+    if (!(await confirmDiscard(t('discard.what_example', { title: ex.title })))) return false
+    replaceCode(ex.source, { fileName })
+  }
+  loadExampleFiles(ex.files, { preserve: newTab })
   store.modals.examples = false
   openPanel('right')
   toast(t('toast.example_loaded', { title: ex.title }))
@@ -515,15 +530,18 @@ export async function loadExample(ex) {
 
 // Exemplos com vários arquivos: cada módulo extra vira uma aba (sem ativá-la),
 // para que o import no script principal funcione como em um projeto Python.
-function loadExampleFiles(files) {
+// Com `preserve`, abas já existentes são mantidas (usado ao reabrir uma
+// atividade da trilha para não apagar as edições do aluno).
+function loadExampleFiles(files, { preserve = false } = {}) {
   for (const f of files || []) {
     if (!f?.name || typeof f.source !== 'string') continue
     const existing = store.tabs.find((tab) => tab.name === f.name)
     if (existing) {
+      existing.open = true
+      if (preserve) continue
       existing.code = f.source
       existing.baseline = f.source
       existing.readonly = false
-      existing.open = true
     } else {
       addTab(f.name, f.source, { activate: false })
     }

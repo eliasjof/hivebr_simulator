@@ -1,14 +1,17 @@
 """Teacher demo: 6 robots on the SAME track, each with a classic PID configuration
 (P, I, D, PI, PD, PID).
 
+Based on the teacher's solution in `professor/linha/linha_pid_resolvido.py`,
+uses the `ControladorPID` class with integral saturation (anti-windup).
+
 Educational goal:
     Visualize the effect of each PID term in isolation and combined.
 
 How it works:
     - 6 LineFollower robots start from the SAME point on the SAME track.
     - Robot-robot collision is DISABLED (they start overlapped).
-    - Each robot has its own PID gains (robot.pid_params attribute).
-    - The line_pid_controller_teacher reads robot.pid_params.
+    - Each robot has its own `ControladorPID` instance with specific gains.
+    - Linear velocity: `v = BASE * (1 - |error|)` (reduces in curves).
     - Lap times per robot appear in the info panel ("Toggle Times").
 
 Configurations:
@@ -30,34 +33,60 @@ This template is auto-loaded when opening the "Learn" modal in teacher mode
 
 from pathlib import Path
 import math
-import sys
 
 import numpy as np
 
 from hivebr.engine import Simulator, load_config
-from hivebr.engine.geometry import clamp
+from hivebr.engine.robots import LineFollowerRobot
 
-# Track path (auto-generated if missing)
 TRACK_PATH = Path("config") / "line_track.png"
+BASE = 0.30
+
+# ---------------------------------------------------------------------------
+# TEACHER'S PID CLASS (with anti-windup via integral saturation)
+# ---------------------------------------------------------------------------
+class ControladorPID:
+    """Discrete PID with integral limit (anti-windup)."""
+
+    def __init__(self, kp, ki, kd, integral_limit):
+        self.kp = float(kp)
+        self.ki = float(ki)
+        self.kd = float(kd)
+        self.integral_limit = float(integral_limit)
+        self.integral = 0.0
+        self.previous = 0.0
+
+    def update(self, error, dt):
+        """Returns omega for the current error."""
+        # Integrate error and saturate accumulator to avoid windup.
+        self.integral += error * dt
+        self.integral = max(-self.integral_limit, min(self.integral_limit, self.integral))
+
+        derivative = (error - self.previous) / dt if dt > 0.0 else 0.0
+        self.previous = error
+
+        return self.kp * error + self.ki * self.integral + self.kd * derivative
+
 
 # ---------------------------------------------------------------------------
 # 6 PID GAIN SETS - CLASSIC DIDACTIC CONFIGURATIONS
+# Each dict creates an independent ControladorPID instance.
 # ---------------------------------------------------------------------------
 GAIN_SETS = [
-    {"label": "P",       "kp": 3.0,  "ki": 0.0,  "kd": 0.0,  "base_speed": 0.30, "integral_limit": 1.0},
-    {"label": "I",       "kp": 0.0,  "ki": 0.05, "kd": 0.0,  "base_speed": 0.25, "integral_limit": 1.0},
-    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.6,  "base_speed": 0.30, "integral_limit": 1.0},
-    {"label": "PI",      "kp": 3.0,  "ki": 0.05, "kd": 0.0,  "base_speed": 0.30, "integral_limit": 1.0},
-    {"label": "PD",      "kp": 3.0,  "ki": 0.0,  "kd": 0.6,  "base_speed": 0.30, "integral_limit": 1.0},
-    {"label": "PID",     "kp": 3.0,  "ki": 0.05, "kd": 0.6,  "base_speed": 0.30, "integral_limit": 1.0},
+    {"label": "P",       "kp": 3.0,  "ki": 0.0,  "kd": 0.0,  "integral_limit": 1.0},
+    {"label": "I",       "kp": 0.0,  "ki": 0.05, "kd": 0.0,  "integral_limit": 1.0},
+    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.6,  "integral_limit": 1.0},
+    {"label": "PI",      "kp": 3.0,  "ki": 0.05, "kd": 0.0,  "integral_limit": 1.0},
+    {"label": "PD",      "kp": 3.0,  "ki": 0.0,  "kd": 0.6,  "integral_limit": 1.0},
+    {"label": "PID",     "kp": 3.0,  "ki": 0.05, "kd": 0.6,  "integral_limit": 1.0},
 ]
 
-# Integral state per robot (key = id(robot)).
-_CTRL_STATE: dict[int, dict] = {}
+# PID instances per robot (key = id(robot)).
+_PID_INSTANCES: dict[int, ControladorPID] = {}
 
 
 def line_pid_controller_teacher(robot, world, goal, cfg, dt, lidar_readings=None):
-    """Line-following PID with per-robot gains (read from robot.pid_params)."""
+    """Line-following controller using per-robot ControladorPID (robot.pid_params)."""
     line_map = getattr(world, "line_map", None)
     if line_map is None or not hasattr(robot, "read_line_sensors"):
         return {"v": 0.0, "omega": 0.0}
@@ -65,35 +94,26 @@ def line_pid_controller_teacher(robot, world, goal, cfg, dt, lidar_readings=None
     robot.read_line_sensors(line_map)
     error = robot.line_error
 
-    # Gains come from robot.pid_params attribute (set in main).
-    pid = getattr(robot, "pid_params", None) or cfg.get("line_pid", {})
-    base_speed = float(pid.get("base_speed", 0.35))
-    kp = float(pid.get("kp", 3.0))
-    ki = float(pid.get("ki", 0.0))
-    kd = float(pid.get("kd", 0.8))
-    integral_limit = float(pid.get("integral_limit", 1.0))
-
-    state = _CTRL_STATE.setdefault(id(robot), {"integral": 0.0, "prev": 0.0})
-
-    if robot.line_lost:
-        # Recovery: spin in direction of last known error
-        state["integral"] = 0.0
-        omega = 1.5 * (1.0 if error >= 0.0 else -1.0)
-        velocity = base_speed * 0.4
-    else:
-        # Standard PID
-        state["integral"] = clamp(
-            state["integral"] + error * dt, -integral_limit, integral_limit
+    # Retrieve or create PID instance for this robot
+    pid = _PID_INSTANCES.get(id(robot))
+    if pid is None:
+        params = getattr(robot, "pid_params", None)
+        if params is None:
+            return {"v": 0.0, "omega": 0.0}
+        pid = ControladorPID(
+            params["kp"], params["ki"], params["kd"], params["integral_limit"]
         )
-        derivative = (error - state["prev"]) / dt if dt > 0.0 else 0.0
-        omega = kp * error + ki * state["integral"] + kd * derivative
-        # Reduce speed proportional to error magnitude
-        velocity = base_speed * max(0.15, 1.0 - 0.6 * abs(error))
+        _PID_INSTANCES[id(robot)] = pid
 
-    state["prev"] = error
+    # Compute omega via PID
+    omega = pid.update(error, dt)
+    omega = max(-robot.max_omega, min(robot.max_omega, omega))
 
-    velocity = clamp(velocity, 0.0, robot.max_speed)
-    omega = clamp(omega, -robot.max_omega, robot.max_omega)
+    # Linear velocity: reduce proportional to absolute error
+    # Teacher's formula: v = BASE * (1 - |error|)
+    velocity = BASE * (1.0 - abs(error))
+    velocity = max(0.10, min(velocity, robot.max_speed))
+
     return {"v": velocity, "omega": omega}
 
 
@@ -102,7 +122,6 @@ def main():
     config = load_config("config/line_follower.yaml")
 
     # Generate random track (fixed seed for reproducibility)
-    from hivebr.engine.robots import LineFollowerRobot
     pontos = LineFollowerRobot.generate_track(TRACK_PATH)
     config["world"]["line_map_image"] = str(TRACK_PATH)
 
@@ -138,7 +157,7 @@ def main():
     # Create simulator with teacher controller
     sim = Simulator(config=config, controller=line_pid_controller_teacher)
 
-    # Assign gains to each robot
+    # Assign PID instances to each robot
     for i, robot in enumerate(sim.robots):
         robot.pid_params = dict(GAIN_SETS[i])
 
@@ -146,9 +165,10 @@ def main():
     print(f"=== PID Didactic: {num_robots} robots on same track ===")
     print(f"Start point: ({x0:.2f}, {y0:.2f}, {math.degrees(theta0):.1f}°)")
     print("Robot-robot collision: DISABLED")
+    print("Velocity: v = BASE * (1 - |error|)")
     print()
     for i, g in enumerate(GAIN_SETS):
-        print(f"  B-Bot{i} [{g['label']:3s}]: kp={g['kp']:.2f}, ki={g['ki']:.2f}, kd={g['kd']:.2f}, v0={g['base_speed']:.2f}")
+        print(f"  B-Bot{i} [{g['label']:3s}]: kp={g['kp']:.2f}, ki={g['ki']:.2f}, kd={g['kd']:.2f}, int_lim={g['integral_limit']:.1f}")
     print()
     print("Press Space or click Start to begin.")
     print("'Toggle Times' button shows/hides per-robot lap times.")
