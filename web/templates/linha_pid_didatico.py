@@ -127,15 +127,14 @@ def main():
 
     num_robots = len(GAIN_SETS)
 
-    # Ponto inicial comum (mesmo ponto, mesma tangente)
-    x0, y0, theta0 = LineFollowerRobot.pose_on_track(pontos)
-
-    # Cria frota de 6 robôs line_follower no mesmo ponto
+    # Cria frota de 6 robôs line_follower. A pose inicial definitiva é aplicada
+    # logo abaixo, com `robot.set_pose_on_track`, como nas demais atividades.
+    start_pose = list(config["robot"].get("initial_pose", [0.0, 0.0, 0.0]))
     config["robots"] = [
         {
             "id": i,
             "type": "line_follower",
-            "initial_pose": [x0, y0, theta0],
+            "initial_pose": start_pose,
             "radius": float(config["robot"].get("radius", 0.05)),
         }
         for i in range(num_robots)
@@ -157,8 +156,10 @@ def main():
     # Cria simulador com controlador do professor
     sim = Simulator(config=config, controller=line_pid_controller_teacher)
 
-    # Associa instâncias de PID a cada robô
+    # Coloca todos os robôs no MESMO ponto/tangente da pista e associa os PID
+    x0, y0, theta0 = 0.0, 0.0, 0.0
     for i, robot in enumerate(sim.robots):
+        x0, y0, theta0 = robot.set_pose_on_track(pontos)
         robot.pid_params = dict(GAIN_SETS[i])
 
     # Exibe configuração no console
