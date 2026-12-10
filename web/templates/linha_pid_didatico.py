@@ -41,6 +41,7 @@ from hivebr.engine.robots import LineFollowerRobot
 
 TRACK_PATH = Path("config") / "line_track.png"
 BASE = 0.30
+MAX_OMEGA = 8.0  # velocidade angular máxima (rad/s) para todos os robôs
 
 # ---------------------------------------------------------------------------
 # CLASSE PID DO PROFESSOR (com anti-windup via saturação do integral)
@@ -73,12 +74,12 @@ class ControladorPID:
 # Cada dicionário cria uma instância de ControladorPID independente.
 # ---------------------------------------------------------------------------
 GAIN_SETS = [
-    {"label": "P",       "kp": 3.0,  "ki": 0.0,  "kd": 0.0,  "limite_integral": 1.0},
-    {"label": "I",       "kp": 0.0,  "ki": 0.05, "kd": 0.0,  "limite_integral": 1.0},
-    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.6,  "limite_integral": 1.0},
-    {"label": "PI",      "kp": 3.0,  "ki": 0.05, "kd": 0.0,  "limite_integral": 1.0},
-    {"label": "PD",      "kp": 3.0,  "ki": 0.0,  "kd": 0.6,  "limite_integral": 1.0},
-    {"label": "PID",     "kp": 3.0,  "ki": 0.05, "kd": 0.6,  "limite_integral": 1.0},
+    {"label": "P",       "kp": 8.0,  "ki": 0.0,  "kd": 0.0,  "limite_integral": 8.0},
+    {"label": "I",       "kp": 0.0,  "ki": 0.1,  "kd": 0.0,  "limite_integral": 8.0},
+    {"label": "D",       "kp": 0.0,  "ki": 0.0,  "kd": 0.3,  "limite_integral": 8.0},
+    {"label": "PI",      "kp": 8.0,  "ki": 0.1,  "kd": 0.0,  "limite_integral": 8.0},
+    {"label": "PD",      "kp": 8.0,  "ki": 0.0,  "kd": 0.3,  "limite_integral": 8.0},
+    {"label": "PID",     "kp": 8.0,  "ki": 0.1,  "kd": 0.3,  "limite_integral": 8.0},
 ]
 
 # Instâncias de PID por robô (chave = id(robot)).
@@ -125,6 +126,9 @@ def main():
     pontos = LineFollowerRobot.generate_track(TRACK_PATH)
     config["world"]["line_map_image"] = str(TRACK_PATH)
 
+    # Mesmo limite de giro para todos os robôs (rad/s)
+    config["robot"]["max_omega"] = MAX_OMEGA
+
     num_robots = len(GAIN_SETS)
 
     # Cria frota de 6 robôs line_follower. A pose inicial definitiva é aplicada
@@ -166,6 +170,7 @@ def main():
     print(f"=== PID Didático: {num_robots} robôs na mesma pista ===")
     print(f"Ponto inicial: ({x0:.2f}, {y0:.2f}, {math.degrees(theta0):.1f}°)")
     print("Colisão robô-robô: DESATIVADA")
+    print(f"Velocidade angular máxima: {MAX_OMEGA:.1f} rad/s")
     print("Velocidade: v = BASE * (1 - |erro|)")
     print()
     for i, g in enumerate(GAIN_SETS):

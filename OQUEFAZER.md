@@ -1215,6 +1215,9 @@ Status: **concluída e validada** nesta rodada.
   `robot.set_pose_on_track(pontos)` (mesmo padrão das demais atividades), então
   os seis robôs partem exatamente do mesmo ponto/tangente. A velocidade segue a
   fórmula do professor: `v = BASE * (1 - |erro|)`.
+- Ganhos didáticos (`kp=8.0`, `ki=0.1`, `kd=0.3`, `limite_integral=8.0`) e
+  `MAX_OMEGA = 8.0 rad/s` para todos os robôs; o valor é aplicado em
+  `config["robot"]["max_omega"]` antes de criar o simulador.
 - Tempos de volta por robô aparecem no painel ("Toggle Times").
 - Registrado no catálogo (`catalog.js`) como exemplo tutorial nível 6,
   categoria "linha", ordem 35, tags `didático`, `professor`, `comparação`.
