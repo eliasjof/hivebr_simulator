@@ -5,15 +5,15 @@ import {
   pickVideoMime, extensionForMime, videoFileName, formatDuration, canRecordVideo,
 } from '../../src/canvas/video.js'
 
-test('video mime selection follows the browser support order', () => {
+test('video mime selection prefers mp4 and falls back to webm', () => {
+  assert.equal(pickVideoMime((type) => type === 'video/mp4'), 'video/mp4')
   assert.equal(pickVideoMime((type) => type === 'video/webm;codecs=vp9'), 'video/webm;codecs=vp9')
   assert.equal(pickVideoMime((type) => type === 'video/webm;codecs=vp8'), 'video/webm;codecs=vp8')
   assert.equal(pickVideoMime((type) => type === 'video/webm'), 'video/webm')
-  assert.equal(pickVideoMime((type) => type === 'video/mp4'), 'video/mp4')
   assert.equal(pickVideoMime(() => false), null)
   assert.equal(pickVideoMime(null), null)
-  // Prefers vp9 when everything is available.
-  assert.equal(pickVideoMime(() => true), 'video/webm;codecs=vp9')
+  // Prefers H.264/MP4 when everything is available.
+  assert.equal(pickVideoMime(() => true), 'video/mp4;codecs=avc1.42E01E')
   // A browser that throws for a type is skipped.
   assert.equal(
     pickVideoMime((type) => {

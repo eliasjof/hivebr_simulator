@@ -1166,6 +1166,7 @@ export default {
   "touch.aria": "Ações rápidas",
   "video.aria": "Gravar vídeo da simulação",
   "video.filename": "hivebr-simulacao",
+  "video.failed": "Não foi possível salvar o vídeo.",
   "video.saved": "Vídeo salvo: {name}",
   "video.stop": "Parar e baixar",
   "video.tip": "Gravar vídeo da simulação",

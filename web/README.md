@@ -74,6 +74,11 @@ preferências. Arquivo > Limpar cache e dados do site apaga tudo e recarrega.
 abre a galeria; use "Enviar imagem…" para adicionar uma foto ou figura do
 computador e clique na miniatura para inseri-la no texto.
 
+**Gravar vídeo.** O botão de vídeo no cabeçalho da simulação grava o canvas em
+tempo real. O arquivo é salvo em `.mp4` (H.264) quando o navegador oferece esse
+formato; caso contrário, a gravação cai para `.webm`. O vídeo fica só na memória
+até o download, então uma nova gravação descarta a anterior.
+
 A lista completa de atalhos está em Ajuda (`?`). `Espaço` inicia ou pausa a
 simulação. Se ela não começar sozinha após a execução, use Iniciar.
 

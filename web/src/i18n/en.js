@@ -1166,6 +1166,7 @@ export default {
   "touch.aria": "Quick actions",
   "video.aria": "Record simulation video",
   "video.filename": "hivebr-simulation",
+  "video.failed": "Could not save the video.",
   "video.saved": "Video saved: {name}",
   "video.stop": "Stop and download",
   "video.tip": "Record simulation video",
