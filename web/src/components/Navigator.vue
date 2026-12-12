@@ -7,7 +7,7 @@ import ReportActionsModal from './ReportActionsModal.vue'
 import {
   store, scene, files, selectRobot, readClientFile, download, toast, toggleWindow, openWindow,
   openReport, toggleReportTemplateModal, deleteCapture, renameCapture, insertCaptureIntoReport,
-  openTab, togglePanel,
+  openTab, togglePanel, newWorkspaceFile, newWorkspaceFolder,
 } from '../state/store.js'
 import { t, fmtNum, fmtInt } from '../i18n/index.js'
 
@@ -23,7 +23,49 @@ const mapInfo = computed(() => {
   return t('nav.map_none')
 })
 const sensorTag = (r) => (r.num_sensors ? t('nav.sensors_short', { n: r.num_sensors }) : null)
-const tabName = (tab) => (tab.readonly ? t('tab.demo') : tab.id === store.activeId ? store.fileName : tab.name)
+const tabName = (tab) => {
+  if (tab.readonly) return t('tab.demo')
+  const name = tab.path || tab.name || ''
+  return name.split('/').pop() || name
+}
+// Folders stay expanded unless the user collapses them; files in a folder are
+// grouped like a small workspace tree instead of a flat path list.
+const openFolders = reactive({})
+const isFolderOpen = (path) => openFolders[path] !== false
+function toggleFolder(path) { openFolders[path] = !isFolderOpen(path) }
+const treeRows = computed(() => {
+  const root = { dirs: new Map(), files: [] }
+  const dirFor = (segments) => {
+    let node = root
+    for (const segment of segments) {
+      if (!node.dirs.has(segment)) node.dirs.set(segment, { dirs: new Map(), files: [] })
+      node = node.dirs.get(segment)
+    }
+    return node
+  }
+  for (const folder of store.folders) {
+    const segments = String(folder).split('/').filter(Boolean)
+    if (segments.length) dirFor(segments)
+  }
+  for (const tab of store.tabs) {
+    if (tab.readonly || !tab.path) { root.files.push(tab); continue }
+    const segments = tab.path.split('/').filter(Boolean)
+    dirFor(segments.slice(0, -1)).files.push(tab)
+  }
+  const rows = []
+  const walk = (node, depth, prefix) => {
+    const dirs = [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    for (const [name, child] of dirs) {
+      const path = prefix ? `${prefix}/${name}` : name
+      rows.push({ type: 'folder', path, name, depth })
+      if (isFolderOpen(path)) walk(child, depth + 1, path)
+    }
+    const items = [...node.files].sort((a, b) => tabName(a).localeCompare(tabName(b)))
+    for (const tab of items) rows.push({ type: 'file', tab, depth })
+  }
+  walk(root, 0, '')
+  return rows
+})
 async function getFile(f) {
   try { download(f.path.split('/').pop(), new Blob([await readClientFile(f.path)])) } catch (e) { toast(t('console.read_failed', { path: f.path, error: e.message }), 'error') }
 }
@@ -106,12 +148,19 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', onDoc); docu
         <div v-if="store.project" class="node project-row" :title="store.project.name">
           <Icon name="upload" :size="12" /><span class="lb mono">{{ store.project.name }}</span><span class="count">{{ fmtInt(store.project.files || 0) }}</span>
         </div>
-        <div v-for="tab in store.tabs" :key="tab.id" class="script-row">
-          <button class="node script-main" :class="{ sel: tab.id === store.activeId, closed: tab.open === false }" @click="openTab(tab.id)">
-            <span class="dot" /><span class="lb mono">{{ tabName(tab) }}</span><span v-if="tab.readonly" class="pill gray">{{ t('nav.readonly') }}</span><span v-else-if="tab.open === false" class="pill gray">{{ t('editor.closed_tag') }}</span>
+        <div v-for="row in treeRows" :key="row.type === 'folder' ? 'd:' + row.path : row.tab.id" class="script-row" :style="{ paddingLeft: (row.depth * 14) + 'px' }">
+          <button v-if="row.type === 'folder'" class="node script-main folder-main" :title="row.path" @click="toggleFolder(row.path)">
+            <Icon :name="isFolderOpen(row.path) ? 'chevronDown' : 'chevron'" :size="11" /><Icon name="folder" :size="13" /><span class="lb mono">{{ row.name }}</span>
           </button>
-          <button class="btn ghost icon sm script-action" :aria-label="t('script.actions')" :data-tip="t('script.actions')" @click.stop="openScriptActions(tab)"><Icon name="dots" :size="12" /></button>
+          <template v-else>
+            <button class="node script-main" :class="{ sel: row.tab.id === store.activeId, closed: row.tab.open === false }" :title="row.tab.path || row.tab.name" @click="openTab(row.tab.id)">
+              <span class="dot" /><span class="lb mono">{{ tabName(row.tab) }}</span><span v-if="row.tab.readonly" class="pill gray">{{ t('nav.readonly') }}</span><span v-else-if="row.tab.open === false" class="pill gray">{{ t('editor.closed_tag') }}</span>
+            </button>
+            <button class="btn ghost icon sm script-action" :aria-label="t('script.actions')" :data-tip="t('script.actions')" @click.stop="openScriptActions(row.tab)"><Icon name="dots" :size="12" /></button>
+          </template>
         </div>
+        <button class="node add" :data-tip="t('file.new_file_tip')" @click="newWorkspaceFile"><Icon name="plus" :size="12" /><span class="lb">{{ t('file.new_file') }}</span></button>
+        <button class="node add" :data-tip="t('file.new_folder_tip')" @click="newWorkspaceFolder"><Icon name="folder" :size="12" /><span class="lb">{{ t('file.new_folder') }}</span></button>
       </div>
 
       <button class="node h" :aria-expanded="open.reports" @click="open.reports = !open.reports"><Icon :name="open.reports ? 'chevronDown' : 'chevron'" :size="12" /><Icon name="file" :size="14" /><span class="lb strong">{{ t('report.section') }}</span><span class="count">{{ fmtInt(store.reports.length) }}</span></button>

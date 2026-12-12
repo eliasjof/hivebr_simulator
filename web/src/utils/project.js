@@ -4,7 +4,7 @@
 // helper folders such as `config/`. The archive is unpacked in the main thread;
 // text files become editor tabs (keeping their relative paths) and binary files
 // are kept as assets so the worker can write the same tree to the Pyodide FS.
-import { unzipSync } from 'fflate'
+import { unzipSync, zipSync, strToU8 } from 'fflate'
 import { safeProjectPath } from './fileNames.js'
 
 export const MAX_PROJECT_FILES = 500
@@ -107,10 +107,16 @@ export function readProjectZip(buffer, name = 'project.zip') {
   }
 
   const entries = []
+  const folderEntries = []
   for (const [rawName, bytes] of Object.entries(archive)) {
-    if (!rawName || rawName.endsWith('/')) continue
+    if (!rawName) continue
     const path = safeProjectPath(rawName)
-    if (!path || ignored(path)) continue
+    if (!path) continue
+    if (rawName.endsWith('/')) {
+      if (!ignored(path)) folderEntries.push(path)
+      continue
+    }
+    if (ignored(path)) continue
     entries.push({ path, bytes })
   }
   if (!entries.length) throw new ProjectZipError('empty')
@@ -119,6 +125,10 @@ export function readProjectZip(buffer, name = 'project.zip') {
   }
 
   const common = stripCommonRoot(entries.map((entry) => entry.path))
+  const prefix = common.root ? `${common.root}/` : ''
+  const folders = [...new Set(folderEntries
+    .map((path) => (prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path))
+    .filter(Boolean))].sort()
   const seen = new Set()
   const files = []
   const assets = []
@@ -141,5 +151,61 @@ export function readProjectZip(buffer, name = 'project.zip') {
     entry,
     files: files.sort((a, b) => a.path.localeCompare(b.path)),
     assets: assets.sort((a, b) => a.path.localeCompare(b.path)),
+    folders,
   }
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64 || ''))
+  const bytes = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+  return bytes
+}
+
+function uniqueZipPath(path, used) {
+  if (!used.has(path)) return path
+  const slash = path.lastIndexOf('/')
+  const dir = slash >= 0 ? path.slice(0, slash + 1) : ''
+  const name = slash >= 0 ? path.slice(slash + 1) : path
+  const dot = name.lastIndexOf('.')
+  for (let n = 2; ; n++) {
+    const candidate = dir + (dot > 0 ? `${name.slice(0, dot)}-${n}${name.slice(dot)}` : `${name}-${n}`)
+    if (!used.has(candidate)) return candidate
+  }
+}
+
+/**
+ * Builds a `.zip` with the whole workspace: editable text files, binary assets
+ * and (possibly empty) folders. Paths are normalized so the archive can be
+ * imported again without escaping the project root.
+ */
+export function writeProjectZip({ files = [], assets = [], folders = [] } = {}) {
+  const out = {}
+  const used = new Set()
+  const put = (path, bytes) => {
+    const clean = safeProjectPath(path)
+    if (!clean) return
+    const final = uniqueZipPath(clean, used)
+    used.add(final)
+    out[final] = bytes
+  }
+  for (const file of files) {
+    if (!file || typeof file.text !== 'string') continue
+    put(file.path, strToU8(file.text))
+  }
+  for (const asset of assets) {
+    if (!asset || typeof asset.b64 !== 'string') continue
+    put(asset.path, base64ToBytes(asset.b64))
+  }
+  // Directory entries keep empty folders when the archive is extracted.
+  for (const folder of folders) {
+    const clean = safeProjectPath(folder)
+    if (!clean) continue
+    const parts = clean.split('/')
+    for (let i = 1; i <= parts.length; i++) {
+      const key = parts.slice(0, i).join('/') + '/'
+      if (!(key in out)) out[key] = new Uint8Array(0)
+    }
+  }
+  return zipSync(out, { level: 6 })
 }

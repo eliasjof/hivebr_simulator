@@ -13,6 +13,7 @@ import { t, locale } from '../i18n/index.js'
 import { CM_PHRASES_PT } from '../i18n/cm-phrases.js'
 import {
   store, setCode, runCode, toggleSim, newFile, pickFile, openProjectZip, downloadScript,
+  newWorkspaceFolder, exportWorkspaceZip,
   switchTab, closeTab, openTab, duplicateDemo, openPanel, togglePanel, toggleRightMaximized, isPythonFile, toast, clearCachedFiles,
 } from '../state/store.js'
 import { learning } from '../learning/progress.js'
@@ -298,6 +299,8 @@ const pyKeys = [
       <span class="sp" />
       <button class="btn ghost icon sm" :aria-label="t('file.open_short')" :data-tip="t('file.open_tip')" @click="pickFile"><Icon name="open" :size="14" /></button>
       <button class="btn ghost icon sm" :aria-label="t('file.open_project')" :data-tip="t('file.open_project_tip')" @click="openProjectZip"><Icon name="upload" :size="14" /></button>
+      <button class="btn ghost icon sm" :aria-label="t('file.new_folder')" :data-tip="t('file.new_folder_tip')" @click="newWorkspaceFolder"><Icon name="folder" :size="14" /></button>
+      <button class="btn ghost icon sm" :aria-label="t('file.export_zip')" :data-tip="t('file.export_zip_tip')" @click="exportWorkspaceZip"><Icon name="archive" :size="14" /></button>
       <button class="btn ghost icon sm danger" :aria-label="t('file.clear_files')" :data-tip="t('file.clear_files_tip')" @click="clearCachedFiles"><Icon name="trash" :size="14" /></button>
       <button class="btn ghost icon sm" :aria-label="t('file.download')" :data-tip="t('file.download')" data-tip-pos="end" :disabled="!activeTab" @click="downloadScript()"><Icon name="download" :size="14" /></button>
     </div>

@@ -57,6 +57,14 @@ binários são preservados dentro do simulador, e o script executa com a raiz do
 projeto como diretório de trabalho. O primeiro `.py` encontrado (com preferência
 para `main.py`) vira a entrada.
 
+**Workspace.** O Navegador mostra os arquivos em uma árvore de pastas. Use
+Arquivo > Novo arquivo/Nova pasta (ou os botões no fim da seção de scripts) para
+criar `config/params.yaml`, `lib/rota.py` e outros arquivos; digitar um caminho
+com barras cria as pastas intermediárias. Arquivo > Exportar workspace (.zip) (ou
+o botão de arquivo compactado na barra de abas) baixa todo o workspace — scripts,
+arquivos auxiliares, binários importados e pastas vazias — em um `.zip` que pode
+ser importado de volta.
+
 **Limpar o ambiente de código.** O botão de lixeira na barra de abas (ou
 Arquivo > Limpar arquivos em cache) apaga as abas, os módulos e os arquivos de
 projetos `.zip` guardados no navegador, mantendo relatórios, capturas e

@@ -197,6 +197,14 @@ recharge, mapa, pista, parâmetros) antes do primeiro Run.
 `files` são as abas gravadas ao lado da entrada; `project` liga o CWD do projeto
 importado (`/hivebr/user_scripts`) e `assets` carrega os binários do `.zip`.
 
+## Exportar o workspace
+
+`src/utils/project.js` lê (`readProjectZip`) e escreve (`writeProjectZip`) os
+arquivos do workspace no navegador. A exportação junta as abas editáveis (com
+`tab.path`), os assets binários do projeto e as pastas criadas; caminhos
+duplicados ganham sufixo (`main-2.py`) e pastas vazias entram como entradas de
+diretório, então o `.zip` pode ser reimportado sem perder a árvore.
+
 ## Parada em três níveis (`client.stop()`)
 
 1. comando `stop` → `sim.running = False`; `run()` retorna e o resto do script executa;
