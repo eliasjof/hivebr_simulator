@@ -4,8 +4,8 @@ import Logo from './Logo.vue'
 import StudentChip from './StudentChip.vue'
 import Icon from './Icon.vue'
 import {
-  store, scene, catalog, newFile, pickFile, downloadScript, saveNow, runCode, stopCode, toggleSim, stepOnce, resetSim,
-  restartScene, restartPage, clearSiteData,
+  store, scene, catalog, newFile, pickFile, openProjectZip, downloadScript, saveNow, runCode, stopCode, toggleSim, stepOnce, resetSim,
+  restartScene, restartPage, clearSiteData, clearCachedFiles,
   toggleTheme, togglePanel, openPanel, toggleWindow, resetLayout, runDemo, loadExample, canvasRef, consoleBus, toast,
   toggleReportTemplateModal, toggleReportsPanel,
 } from '../state/store.js'
@@ -31,9 +31,11 @@ const menus = computed(() => [
     { label: t('file.new_report'), key: 'Ctrl+Shift+R', run: toggleReportTemplateModal },
     { sep: true },
     { label: t('file.open'), key: 'Ctrl+O', run: pickFile },
+    { label: t('file.open_project'), run: openProjectZip },
     { label: t('file.save_browser'), key: 'Ctrl+S', run: () => { saveNow(); toast(t('toast.saved')) } },
     { label: t('file.download'), run: downloadScript },
     { sep: true },
+    { label: t('file.clear_files'), run: clearCachedFiles },
     { label: t('file.clear_cache'), run: clearSiteData },
     { sep: true },
     { label: t('lang.menu'), submenu: [

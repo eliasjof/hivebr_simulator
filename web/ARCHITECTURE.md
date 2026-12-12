@@ -64,10 +64,15 @@ web/
 /hivebr/web/pygame, pygame_gui, tkinter, hivebr_web   cópia de web/python/
 ```
 
-`sys.path` recebe `/hivebr/web`, `/hivebr/src`, `/hivebr`. CWD é `/hivebr`. O código
-do usuário é executado com `__name__ == "__main__"`,
-`__file__ == "/hivebr/examples/user_script.py"` e `sys.argv == ["user_script.py"]`, para
-que `Path(__file__).resolve().parent.parent` aponte para `/hivebr`.
+`sys.path` recebe `/hivebr/web`, `/hivebr/src`, `/hivebr`. O código do usuário é
+executado com `__name__ == "__main__"`. Cada aba do editor vira um arquivo em
+`/hivebr/user_scripts/<nome relativo>`; `__file__` aponta para esse arquivo,
+`sys.argv` recebe o basename e a pasta da entrada entra no `sys.path` (as abas
+irmãs podem ser importadas). O CWD é `/hivebr` para abas comuns. Um projeto
+`.zip` importado mantém as pastas (`config/…`) e os arquivos binários; nesse
+caso o CWD é `/hivebr/user_scripts`, para que caminhos relativos do projeto
+funcionem. Sem nome de arquivo (testes), a entrada é
+`/hivebr/examples/user_script.py` e `sys.argv == ["user_script.py"]`.
 
 ## Interface `host` (Python ↔ JS)
 
@@ -184,9 +189,13 @@ recharge, mapa, pista, parâmetros) antes do primeiro Run.
 
 ## Mensagens UI → worker (fora de execução, `postMessage`)
 
-`init { zipUrl, sab: {ring, control, interrupt}|null, pyodideUrl }` · `run { code, autostart }` ·
+`init { zipUrl, sab: {ring, control, interrupt}|null, pyodideUrl }` ·
+`run { code, autostart, files: [{path, code}], mainName, project, assets: [{path, b64}] }` ·
 `edit { cmd }` (aplica um comando ao editor ocioso) ·
 `read_file { id, path }` → `file_content { id, b64 }`.
+
+`files` são as abas gravadas ao lado da entrada; `project` liga o CWD do projeto
+importado (`/hivebr/user_scripts`) e `assets` carrega os binários do `.zip`.
 
 ## Parada em três níveis (`client.stop()`)
 

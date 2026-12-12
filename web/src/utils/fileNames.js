@@ -28,3 +28,19 @@ export function safeFileName(name) {
   const cleaned = base.replace(/[^\w.\- ]/g, '_') || 'user_script.py'
   return /\.[A-Za-z0-9]+$/.test(cleaned) ? cleaned : `${cleaned}.py`
 }
+
+/**
+ * Relative POSIX-style path used for project files. Unlike `safeFileName`, the
+ * directory part is kept (`config/default.yaml`), so a script executed as
+ * `main.py` can open the folders that came in the uploaded zip.
+ */
+export function safeProjectPath(name) {
+  const parts = String(name ?? '').replace(/\\/g, '/').split('/')
+  const out = []
+  for (const part of parts) {
+    const clean = part.replace(/[\u0000-\u001f]/g, '_').trim()
+    if (!clean || clean === '.' || clean === '..') continue
+    out.push(clean)
+  }
+  return out.join('/')
+}

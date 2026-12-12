@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  fileExtension, isPythonFile, normalizeFileName, safeFileName,
+  fileExtension, isPythonFile, normalizeFileName, safeFileName, safeProjectPath,
 } from '../../src/utils/fileNames.js'
 
 test('fileExtension returns the lower-case extension', () => {
@@ -36,4 +36,13 @@ test('safeFileName sanitizes paths and keeps helper extensions', () => {
   assert.equal(safeFileName('a:b?.txt'), 'a_b_.txt')
   assert.equal(safeFileName('noext'), 'noext.py')
   assert.equal(safeFileName(''), 'user_script.py')
+})
+
+test('safeProjectPath keeps folders but drops traversal segments', () => {
+  assert.equal(safeProjectPath('config/default.yaml'), 'config/default.yaml')
+  assert.equal(safeProjectPath('lib\\nested\\mod.py'), 'lib/nested/mod.py')
+  assert.equal(safeProjectPath('../outside.py'), 'outside.py')
+  assert.equal(safeProjectPath('/abs//file.py'), 'abs/file.py')
+  assert.equal(safeProjectPath('  spaced / name.py '), 'spaced/name.py')
+  assert.equal(safeProjectPath(''), '')
 })

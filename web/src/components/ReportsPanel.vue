@@ -56,6 +56,44 @@ function insertCapture(capture) {
   showCapturesModal.value = false
 }
 
+// Upload a picture from the computer (photo, diagram, external screenshot).
+// It joins the capture list and can then be inserted like a simulated capture.
+const imageInput = ref(null)
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024
+
+function pickReportImage() {
+  imageInput.value?.click()
+}
+
+function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error || new Error('read error'))
+    reader.readAsDataURL(file)
+  })
+}
+
+async function onReportImage(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  if (!/^image\//.test(file.type || '')) {
+    toast(t('capture.upload_not_image'), 'warn')
+    return
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    toast(t('capture.upload_too_large', { mb: Math.round(MAX_IMAGE_BYTES / (1024 * 1024)) }), 'warn')
+    return
+  }
+  try {
+    const capture = addCapture(await readImageFile(file), file.name)
+    toast(t('capture.uploaded', { name: capture.name }))
+  } catch (err) {
+    toast(t('capture.upload_failed', { error: String(err?.message || err) }), 'error')
+  }
+}
+
 // Abas abertas (fechar só esconde; o relatório continua salvo em store.reports).
 const openReports = computed(() => store.reports.filter(r => store.openReportIds.includes(r.id)))
 
@@ -915,7 +953,7 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
           <button class="btn ghost icon" @click="showCapturesModal = false" aria-label="Fechar"><Icon name="close" :size="16" /></button>
         </header>
         <div class="modal-body captures-grid">
-          <p v-if="!store.captures.length" class="empty-captures">Nenhuma captura disponível. Use o botão 📷 na simulação (Shift+S) para capturar.</p>
+          <p v-if="!store.captures.length" class="empty-captures">{{ t('capture.empty') }}</p>
           <div v-else class="captures-list">
             <div v-for="c in store.captures" :key="c.id" class="capture-item" @click="insertCapture(c)">
               <img :src="c.dataUrl" :alt="c.name" class="capture-thumb" />
@@ -927,7 +965,11 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
           </div>
         </div>
         <footer class="modal-footer">
-          <button class="btn ghost" @click="showCapturesModal = false">Cancelar</button>
+          <button class="btn ghost" @click="showCapturesModal = false">{{ t('common.cancel') }}</button>
+          <button class="btn" :data-tip="t('capture.upload_tip')" @click="pickReportImage">
+            <Icon name="upload" :size="14" /> {{ t('capture.upload') }}
+          </button>
+          <input ref="imageInput" type="file" accept="image/*" class="hidden-input" @change="onReportImage" />
         </footer>
       </div>
     </div>
@@ -1147,6 +1189,7 @@ const previewHTML = computed(() => renderMarkdown(localContent.value || ''))
 }
 .modal-wide { max-width: 800px; }
 .captures-grid { padding: 20px; max-height: 60vh; overflow-y: auto; }
+.hidden-input { display: none; }
 .empty-captures { text-align: center; color: var(--text-muted); padding: 40px 20px; }
 .captures-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .capture-item {

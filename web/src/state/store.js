@@ -2,7 +2,8 @@ import { reactive, shallowRef, markRaw, ref, watch, computed } from 'vue'
 import { SimClient } from '../runtime/client.js'
 import { getCatalog, DEFAULT_EXAMPLE_ID, DEMO_EXAMPLE_ID } from '../examples/catalog.js'
 import { t, tOr, locale, fmtNum } from '../i18n/index.js'
-import { fileExtension, isPythonFile, normalizeFileName } from '../utils/fileNames.js'
+import { fileExtension, isPythonFile, normalizeFileName, safeProjectPath } from '../utils/fileNames.js'
+import { readProjectZip, ProjectZipError, MAX_PROJECT_BYTES } from '../utils/project.js'
 import { defaultFigureStyle } from '../utils/figureStyle.js'
 import { learning, completeActivity, progressData, importProgressData } from '../learning/progress.js'
 import { student, ensureStudent, applyStudent } from '../learning/identity.js'
@@ -19,6 +20,7 @@ const LS = {
   code: 'hivebr.web.code.v1',
   baseline: 'hivebr.web.baseline.v1',
   tabs: 'hivebr.web.tabs.v1',
+  project: 'hivebr.web.project.v1',
   reports: 'hivebr.web.reports.v1',
   openReports: 'hivebr.web.open_reports.v1',
   clientConfig: 'hivebr.web.client_config.v1',
@@ -126,6 +128,10 @@ if (!tabsInit.tabs.some((t) => t.id === tabsInit.activeId && t.open !== false)) 
 }
 const activeInit = tabsInit.tabs.find((t) => t.id === tabsInit.activeId)
   || { name: t('script.default_name'), code: '', baseline: '' }
+const savedProject = lsGet(LS.project, null)
+const initialProject = savedProject && typeof savedProject === 'object' && Array.isArray(savedProject.assets)
+  ? savedProject
+  : null
 
 const DESKTOP_LAYOUT = { leftOpen: true, rightOpen: true, bottomOpen: true, leftW: 240, rightW: 460, bottomH: 220, bottomTab: 'console', rightMaximized: false, reportsOpen: false, reportsW: 460, reportsMaximized: false, activeReportId: null, showReportTemplateModal: false, centerTab: 'sim' }
 const COMPACT_LAYOUT = { ...DESKTOP_LAYOUT, leftOpen: false, rightOpen: false, bottomOpen: false, leftW: 300, rightW: 420, reportsW: 420, bottomH: 180 }
@@ -200,6 +206,8 @@ export const store = reactive({
   // editor
   tabs: tabsInit.tabs,
   activeId: tabsInit.activeId,
+  // uploaded .zip project (relative paths + binary assets); null for plain tabs
+  project: initialProject,
   code: activeInit.code,
   codeRev: 0,
   baseline: activeInit.baseline ?? activeInit.code,
@@ -254,6 +262,10 @@ export const store = reactive({
   figures: [],
   consoleUnread: 0,
 })
+
+// The uploaded project keeps its binary assets and entry name across reloads;
+// the editable text files already live in `store.tabs` (with their paths).
+watch(() => store.project, () => lsSet(LS.project, store.project), { deep: true })
 
 // ---- refs não reativos profundamente ----
 export const scene = shallowRef(null)
@@ -377,12 +389,13 @@ function syncActive() {
   const t = activeTab()
   if (!t || t.readonly) return
   t.code = store.code; t.baseline = store.baseline; t.name = store.fileName
+  if (t.path) t.path = safeProjectPath(store.fileName)
 }
 function loadTab(t) {
   store.activeId = t.id
   store.code = t.code
   store.baseline = t.baseline ?? t.code
-  store.fileName = t.name
+  store.fileName = t.path || t.name
   store.readonly = !!t.readonly
   store.codeRev++
 }
@@ -394,9 +407,11 @@ export function switchTab(id) {
   if (t.id !== store.activeId) { loadTab(t); store.error = null }
   saveNow()
 }
-export function addTab(name, code, { readonly = false, activate = true } = {}) {
+export function addTab(name, code, { readonly = false, activate = true, path = null } = {}) {
   syncActive()
+  const projectPath = path || (String(name).includes('/') ? safeProjectPath(name) : null)
   const t = { id: 't' + ++tabSeq, name, code, baseline: code, readonly, open: true }
+  if (projectPath) t.path = projectPath
   store.tabs.push(t)
   if (activate) loadTab(t)
   saveNow()
@@ -437,8 +452,13 @@ export function renameScript(id, name) {
   const tab = store.tabs.find((x) => x.id === id)
   const clean = String(name ?? '').trim()
   if (!tab || !clean) return null
-  tab.name = normalizeFileName(clean)
-  if (id === store.activeId) store.fileName = tab.name
+  if (tab.path || clean.includes('/') || clean.includes('\\')) {
+    tab.path = safeProjectPath(clean)
+    tab.name = tab.path
+  } else {
+    tab.name = normalizeFileName(clean)
+  }
+  if (id === store.activeId) store.fileName = tab.path || tab.name
   saveNow()
   return tab
 }
@@ -472,7 +492,9 @@ export function saveNow() {
   const activeUser = userTabs.find((t) => t.id === store.activeId && t.open !== false)
   lsSet(LS.tabs, {
     activeId: activeUser?.id ?? firstOpen?.id ?? userTabs[0]?.id ?? null,
-    tabs: userTabs.map((t) => ({ id: t.id, name: t.name, code: t.code, baseline: t.baseline, open: t.open !== false })),
+    tabs: userTabs.map((t) => ({
+      id: t.id, name: t.name, path: t.path || undefined, code: t.code, baseline: t.baseline, open: t.open !== false,
+    })),
   })
   store.saveState = 'saved'
 }
@@ -856,7 +878,8 @@ export function send(cmd) {
   return ok
 }
 function scriptName(tab) {
-  return normalizeFileName(tab?.name || store.fileName || 'user_script.py')
+  const raw = tab?.path || tab?.name || store.fileName || 'user_script.py'
+  return tab?.path ? safeProjectPath(raw) : normalizeFileName(tab?.name || store.fileName || 'user_script.py')
 }
 
 export function runCode() {
@@ -877,13 +900,25 @@ export function runCode() {
   saveNow()
   // Every editor tab is a file; the active one is the entry script. This lets
   // the main script import modules kept in the other tabs.
-  const userFiles = store.tabs.map((tab) => ({ name: scriptName(tab), code: tab.code }))
+  const userFiles = store.tabs.map((tab) => ({ path: scriptName(tab), code: tab.code }))
+  // Uploaded zip projects run with the project folder as CWD, so the entry
+  // script can open `config/...` and other folders that came in the archive.
+  const projectRun = !!(store.project && active.path)
   // Snapshot what the learning layer needs: the source of the run and the
   // geometric goal of the active activity (used to measure reach time/path).
   runSource = store.code
   const activeActivity = activityById(learning.activeId)
   runGoal = activeActivity?.goals?.find((goal) => goal.kind === 'reach_goal') || null
-  client.run(store.code, { autostart: store.autostart, files: userFiles, mainName: scriptName(active) }).catch((e) => {
+  // `store.project` is reactive: copy the assets to plain objects, otherwise
+  // the worker `postMessage` fails with DataCloneError (Proxy cannot be cloned).
+  const assets = projectRun ? store.project.assets.map((asset) => ({ path: asset.path, b64: asset.b64 })) : null
+  client.run(store.code, {
+    autostart: store.autostart,
+    files: userFiles,
+    mainName: scriptName(active),
+    project: projectRun,
+    assets,
+  }).catch((e) => {
     store.run.state = 'idle'
     toast(t('toast.run_failed', { error: String(e?.message || e) }), 'error')
   })
@@ -930,6 +965,40 @@ export async function restartPage() {
     danger: true,
   })
   if (ok) window.location.reload()
+}
+
+/**
+ * Removes every cached code file (scripts, helper modules and .zip project
+ * assets) from the browser and starts again with one empty script. Reports,
+ * captures and preferences are left untouched; use `clearSiteData` to wipe
+ * everything.
+ */
+export async function clearCachedFiles() {
+  if (store.run.state !== 'idle') { toast(t('toast.wait_python'), 'warn'); return false }
+  const ok = await ask({
+    title: t('cache.files_title'),
+    message: t('cache.files_msg'),
+    confirmText: t('cache.files_confirm'),
+    danger: true,
+  })
+  if (!ok) return false
+  clearTimeout(saveTimer)
+  // Forget the editor tabs and the imported project before writing a new tab.
+  store.tabs.splice(0, store.tabs.length)
+  store.activeId = null
+  tabSeq = 0
+  store.project = null
+  files.value = []
+  store.error = null
+  try {
+    localStorage.removeItem(LS.tabs)
+    localStorage.removeItem(LS.project)
+    localStorage.removeItem(LS.code)
+    localStorage.removeItem(LS.baseline)
+  } catch { /* armazenamento indisponível */ }
+  addTab(t('script.default_name'), '')
+  toast(t('cache.files_cleared'))
+  return true
 }
 
 /**
@@ -1145,7 +1214,7 @@ export function learningBundlePayload({ includeCaptures = true, includeTabs = fa
     saveNow()
     payload.tabs = store.tabs
       .filter((tab) => !tab.readonly)
-      .map((tab) => ({ id: tab.id, name: tab.name, code: tab.code, baseline: tab.baseline, open: tab.open !== false }))
+      .map((tab) => ({ id: tab.id, name: tab.name, path: tab.path || undefined, code: tab.code, baseline: tab.baseline, open: tab.open !== false }))
   }
   return payload
 }
@@ -1199,14 +1268,19 @@ export function applyLearningBundle(payload) {
   if (Array.isArray(payload.tabs) && payload.tabs.length) {
     const clean = payload.tabs.filter((tab) => tab && typeof tab.code === 'string')
     if (clean.length) {
-      const tabs = clean.map((tab, i) => ({
-        id: 't' + (i + 1),
-        name: normalizeFileName(tab.name || `script_${i + 1}.py`),
-        code: tab.code,
-        baseline: typeof tab.baseline === 'string' ? tab.baseline : tab.code,
-        open: tab.open !== false,
-      }))
+      const tabs = clean.map((tab, i) => {
+        const path = typeof tab.path === 'string' && tab.path ? safeProjectPath(tab.path) : ''
+        return {
+          id: 't' + (i + 1),
+          name: path || normalizeFileName(tab.name || `script_${i + 1}.py`),
+          ...(path ? { path } : {}),
+          code: tab.code,
+          baseline: typeof tab.baseline === 'string' ? tab.baseline : tab.code,
+          open: tab.open !== false,
+        }
+      })
       store.tabs.splice(0, store.tabs.length, ...tabs)
+      store.project = null
       const first = tabs.find((tab) => tab.open !== false) || tabs[0]
       loadTab(first)
       saveNow()
@@ -1598,6 +1672,96 @@ if (coarseQuery?.addEventListener) coarseQuery.addEventListener('change', () => 
 
 
 // ---- arquivos ----
+function projectErrorToast(err) {
+  const key = {
+    too_large: 'project.too_large',
+    too_many_files: 'project.too_many_files',
+    empty: 'project.empty',
+    no_python: 'project.no_python',
+    invalid: 'project.invalid',
+  }[err?.code] || 'project.failed'
+  const params = { ...(err?.params || {}) }
+  if (key === 'project.failed') params.error = String(err?.message || err)
+  toast(t(key, params), 'error')
+}
+
+/** Opens the file picker that loads a whole .zip project. */
+export function openProjectZip() {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = '.zip,application/zip,application/x-zip-compressed'
+  input.style.display = 'none'
+  input.addEventListener('cancel', () => input.remove())
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    input.remove()
+    if (file) await loadProjectFile(file)
+  }
+  document.body.appendChild(input)
+  input.click()
+}
+
+async function loadProjectFile(file) {
+  if (store.run.state !== 'idle') { toast(t('toast.wait_python'), 'warn'); return }
+  if (!/\.zip$/i.test(file.name) && !/zip/i.test(file.type || '')) {
+    toast(t('project.not_zip'), 'warn')
+    return
+  }
+  if (file.size > MAX_PROJECT_BYTES) {
+    toast(t('project.too_large', { mb: Math.round(MAX_PROJECT_BYTES / (1024 * 1024)) }), 'error')
+    return
+  }
+  if (store.tabs.length) {
+    const ok = await ask({
+      title: t('project.replace_title'),
+      message: t('project.replace_msg'),
+      confirmText: t('project.replace_confirm'),
+      danger: true,
+    })
+    if (!ok) return
+  }
+
+  let project
+  try {
+    project = readProjectZip(await file.arrayBuffer(), file.name)
+  } catch (err) {
+    projectErrorToast(err)
+    return
+  }
+
+  // Replace the open tabs with the project tree. Text files keep their relative
+  // path in `tab.path`; binary files are stored as assets for the worker.
+  store.tabs.splice(0, store.tabs.length)
+  store.activeId = null
+  tabSeq = 0
+  for (const entry of project.files) {
+    store.tabs.push({
+      id: 't' + ++tabSeq,
+      name: entry.path,
+      path: entry.path,
+      code: entry.text,
+      baseline: entry.text,
+      readonly: false,
+      open: entry.path === project.entry,
+    })
+  }
+  const entryTab = store.tabs.find((tab) => tab.path === project.entry) || store.tabs[0]
+  const total = project.files.length + project.assets.length
+  store.project = {
+    name: file.name,
+    root: project.root,
+    entry: project.entry,
+    files: total,
+    assets: project.assets,
+    created: Date.now(),
+  }
+  store.error = null
+  loadTab(entryTab)
+  openPanel('right')
+  saveNow()
+  toast(t('project.loaded', { name: file.name, count: total }))
+}
+
 export function pickFile() {
   const i = document.createElement('input')
   i.type = 'file'
@@ -1619,7 +1783,7 @@ export function pickFile() {
 }
 export function downloadScript(tab = null) {
   if (!tab && !activeTab()) return
-  const name = scriptName(tab || activeTab())
+  const name = scriptName(tab || activeTab()).split('/').pop()
   const code = tab ? tab.code : store.code
   const type = isPythonFile(name) ? 'text/x-python' : 'text/plain'
   download(name, new Blob([code], { type }))

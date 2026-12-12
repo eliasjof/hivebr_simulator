@@ -50,6 +50,22 @@ se faltar.
 - Inferior: Console, Telemetria e Problemas.
 - Janelas: Parâmetros (`P`), Gráficos (`G`) e Mapa (`K`).
 
+**Projetos `.zip`.** Use Arquivo > Importar projeto (.zip) ou o botão de upload
+na barra de abas. O arquivo pode conter o script principal, módulos importáveis e
+pastas auxiliares (por exemplo `config/default.yaml`); as pastas e os arquivos
+binários são preservados dentro do simulador, e o script executa com a raiz do
+projeto como diretório de trabalho. O primeiro `.py` encontrado (com preferência
+para `main.py`) vira a entrada.
+
+**Limpar o ambiente de código.** O botão de lixeira na barra de abas (ou
+Arquivo > Limpar arquivos em cache) apaga as abas, os módulos e os arquivos de
+projetos `.zip` guardados no navegador, mantendo relatórios, capturas e
+preferências. Arquivo > Limpar cache e dados do site apaga tudo e recarrega.
+
+**Imagens no relatório.** No painel de relatórios, o botão de inserir captura
+abre a galeria; use "Enviar imagem…" para adicionar uma foto ou figura do
+computador e clique na miniatura para inseri-la no texto.
+
 A lista completa de atalhos está em Ajuda (`?`). `Espaço` inicia ou pausa a
 simulação. Se ela não começar sozinha após a execução, use Iniciar.
 
