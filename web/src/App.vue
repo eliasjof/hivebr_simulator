@@ -218,6 +218,7 @@ onMounted(() => {
       if (!blob) return
       const name = videoFileName(new Date(), videoRecorder.mime, t('video.filename'))
       if (videoRecorder.download(name)) toast(t('video.saved', { name }))
+      else toast(t('video.failed'), 'error')
     },
   })
   videoSupported.value = videoRecorder.supported

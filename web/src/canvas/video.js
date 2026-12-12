@@ -6,10 +6,15 @@
 // localStorage quota (videos are much larger than screenshots).
 
 const MIME_CANDIDATES = [
+  // MP4 first so the download is directly playable on phones and in video
+  // editors. Chrome/Edge only emit MP4 when the stream also has an audio track,
+  // so `start()` adds a silent one (see `silentAudioTrack`).
+  'video/mp4;codecs=avc1.42E01E',
+  'video/mp4;codecs=avc1',
+  'video/mp4',
   'video/webm;codecs=vp9',
   'video/webm;codecs=vp8',
   'video/webm',
-  'video/mp4',
 ]
 
 /** Returns the first video container the browser can record, or null. */
@@ -66,7 +71,7 @@ export function createCanvasRecorder({
   win = globalThis,
 } = {}) {
   const supported = canRecordVideo(win)
-  const mime = supported
+  let mime = supported
     ? pickVideoMime((type) => win.MediaRecorder.isTypeSupported(type))
     : null
 
@@ -74,6 +79,7 @@ export function createCanvasRecorder({
   let stream = null
   let aux = null
   let auxCtx = null
+  let audioCtx = null
   let raf = 0
   let ticker = 0
   let startedAt = 0
@@ -83,6 +89,43 @@ export function createCanvasRecorder({
   let recording = false
   let disposed = false
 
+  const canRecord = (type) => {
+    try {
+      return win.MediaRecorder.isTypeSupported(type)
+    } catch {
+      return false
+    }
+  }
+
+  /** Silent audio track: Chrome/Edge need it to actually emit MP4 data. */
+  function silentAudioTrack() {
+    const AudioCtor = win?.AudioContext || win?.webkitAudioContext
+    if (typeof AudioCtor !== 'function') return null
+    try {
+      audioCtx = new AudioCtor()
+      const osc = audioCtx.createOscillator()
+      const gain = audioCtx.createGain()
+      const dest = audioCtx.createMediaStreamDestination()
+      gain.gain.value = 0
+      osc.connect(gain)
+      gain.connect(dest)
+      osc.start()
+      const track = dest.stream.getAudioTracks?.()[0] || null
+      if (track) return track
+    } catch {
+      /* fall through to the webm fallback */
+    }
+    stopAudio()
+    return null
+  }
+
+  function stopAudio() {
+    if (audioCtx) {
+      try { audioCtx.close?.() } catch { /* already closed */ }
+      audioCtx = null
+    }
+  }
+
   const requestFrame = typeof win?.requestAnimationFrame === 'function'
     ? (cb) => win.requestAnimationFrame(cb)
     : (cb) => win.setTimeout(cb, Math.max(8, Math.round(1000 / fps)))
@@ -91,6 +134,7 @@ export function createCanvasRecorder({
     : (id) => win.clearTimeout(id)
 
   function discard() {
+    stopAudio()
     if (url) {
       win.URL?.revokeObjectURL?.(url)
       url = ''
@@ -142,6 +186,17 @@ export function createCanvasRecorder({
     auxCtx = aux.getContext('2d')
     if (!auxCtx) return false
     stream = aux.captureStream(fps)
+    if (String(mime).includes('mp4')) {
+      const track = silentAudioTrack()
+      if (track) {
+        stream.addTrack(track)
+      } else {
+        // A browser that advertises MP4 but cannot mux without audio would
+        // otherwise produce an empty file; fall back to the WebM stream.
+        const fallback = pickVideoMime((type) => !type.includes('mp4') && canRecord(type))
+        if (fallback) mime = fallback
+      }
+    }
     chunks = []
     try {
       recorder = new win.MediaRecorder(stream, {
@@ -150,7 +205,9 @@ export function createCanvasRecorder({
       })
     } catch {
       recorder = null
+      stream?.getTracks?.().forEach((track) => track.stop())
       stream = null
+      stopAudio()
       return false
     }
     recorder.ondataavailable = (event) => {
@@ -163,6 +220,7 @@ export function createCanvasRecorder({
       if (win.URL?.createObjectURL) url = win.URL.createObjectURL(blob)
       stream?.getTracks?.().forEach((track) => track.stop())
       stream = null
+      stopAudio()
       onTick?.(0)
       onStop?.(blob)
     }
@@ -195,6 +253,7 @@ export function createCanvasRecorder({
         if (win.URL?.createObjectURL) url = win.URL.createObjectURL(blob)
         stream?.getTracks?.().forEach((track) => track.stop())
         stream = null
+        stopAudio()
         onTick?.(0)
         onStop?.(blob)
         resolve(blob)
@@ -208,7 +267,7 @@ export function createCanvasRecorder({
   }
 
   function download(name = null) {
-    if (!blob) return false
+    if (!blob || !blob.size) return false
     const href = url || win.URL.createObjectURL(blob)
     const a = win.document.createElement('a')
     a.href = href
