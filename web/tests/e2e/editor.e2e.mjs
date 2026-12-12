@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
-import { zipSync, strToU8 } from 'fflate'
+import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(here, '..', '..', 'dist')
@@ -266,7 +266,7 @@ await test('imports a .zip project, runs its entry and clears cached files', asy
     const tabs = [...document.querySelectorAll('.etab .tab')].map((t) => t.textContent)
     const nav = document.querySelector('.nav')?.textContent || ''
     return tabs.some((t) => t.includes('main.py'))
-      && nav.includes('demo.zip') && nav.includes('config/data.txt') && nav.includes('helper.py')
+      && nav.includes('demo.zip') && nav.includes('config') && nav.includes('data.txt') && nav.includes('helper.py')
   }, null, { timeout: 10000 })
 
   await page.locator('.efoot .run-go').click()
@@ -283,6 +283,34 @@ await test('imports a .zip project, runs its entry and clears cached files', asy
     return tabs.length === 1 && tabs[0].includes('meu_script.py')
   }, null, { timeout: 10000 })
   check(await page.locator('.nav').getByText('demo.zip').count() === 0, 'project row should be gone after clearing files')
+})
+
+await test('creates workspace folders/files and exports them as a .zip', async () => {
+  await page.locator('.nav').getByRole('button', { name: 'Nova pasta…' }).click()
+  await page.locator('#pf-path').fill('dados/entrada')
+  await page.getByRole('button', { name: 'Criar', exact: true }).click()
+  await page.waitForFunction(() => {
+    const nav = document.querySelector('.nav')?.textContent || ''
+    return nav.includes('dados') && nav.includes('entrada')
+  }, null, { timeout: 10000 })
+
+  await page.locator('.nav').getByRole('button', { name: 'Novo arquivo…' }).click()
+  await page.locator('#pf-path').fill('dados/entrada/config.yaml')
+  await page.getByRole('button', { name: 'Criar', exact: true }).click()
+  await page.waitForFunction(() => {
+    const tabs = [...document.querySelectorAll('.etab .tab')].map((t) => t.textContent)
+    return tabs.some((t) => t.includes('dados/entrada/config.yaml'))
+  }, null, { timeout: 10000 })
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.tabs').getByRole('button', { name: 'Exportar workspace (.zip)' }).click(),
+  ])
+  const archive = unzipSync(new Uint8Array(fs.readFileSync(await download.path())))
+  check(download.suggestedFilename().endsWith('.zip'), `unexpected file name: ${download.suggestedFilename()}`)
+  check('dados/entrada/config.yaml' in archive, 'exported zip is missing the new file')
+  check('dados/' in archive && 'dados/entrada/' in archive, 'exported zip is missing the created folders')
+  check(strFromU8(archive['dados/entrada/config.yaml']) === '', 'exported config should keep its (empty) contents')
 })
 
 const failed = results.filter((r) => !r.ok)

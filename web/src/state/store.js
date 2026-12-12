@@ -3,7 +3,7 @@ import { SimClient } from '../runtime/client.js'
 import { getCatalog, DEFAULT_EXAMPLE_ID, DEMO_EXAMPLE_ID } from '../examples/catalog.js'
 import { t, tOr, locale, fmtNum } from '../i18n/index.js'
 import { fileExtension, isPythonFile, normalizeFileName, safeProjectPath } from '../utils/fileNames.js'
-import { readProjectZip, ProjectZipError, MAX_PROJECT_BYTES } from '../utils/project.js'
+import { readProjectZip, writeProjectZip, ProjectZipError, MAX_PROJECT_BYTES } from '../utils/project.js'
 import { defaultFigureStyle } from '../utils/figureStyle.js'
 import { learning, completeActivity, progressData, importProgressData } from '../learning/progress.js'
 import { student, ensureStudent, applyStudent } from '../learning/identity.js'
@@ -132,6 +132,9 @@ const savedProject = lsGet(LS.project, null)
 const initialProject = savedProject && typeof savedProject === 'object' && Array.isArray(savedProject.assets)
   ? savedProject
   : null
+const initialFolders = Array.isArray(tabsInit.folders)
+  ? tabsInit.folders.map((path) => safeProjectPath(path)).filter(Boolean)
+  : []
 
 const DESKTOP_LAYOUT = { leftOpen: true, rightOpen: true, bottomOpen: true, leftW: 240, rightW: 460, bottomH: 220, bottomTab: 'console', rightMaximized: false, reportsOpen: false, reportsW: 460, reportsMaximized: false, activeReportId: null, showReportTemplateModal: false, centerTab: 'sim' }
 const COMPACT_LAYOUT = { ...DESKTOP_LAYOUT, leftOpen: false, rightOpen: false, bottomOpen: false, leftW: 300, rightW: 420, reportsW: 420, bottomH: 180 }
@@ -208,6 +211,8 @@ export const store = reactive({
   activeId: tabsInit.activeId,
   // uploaded .zip project (relative paths + binary assets); null for plain tabs
   project: initialProject,
+  // empty/synthetic folders created by the user (files imply their own folders)
+  folders: initialFolders,
   code: activeInit.code,
   codeRev: 0,
   baseline: activeInit.baseline ?? activeInit.code,
@@ -453,7 +458,10 @@ export function renameScript(id, name) {
   const clean = String(name ?? '').trim()
   if (!tab || !clean) return null
   if (tab.path || clean.includes('/') || clean.includes('\\')) {
-    tab.path = safeProjectPath(clean)
+    // A bare name renames the file inside its current folder; a path with
+    // slashes moves it (and its folder) explicitly.
+    const dir = tab.path && !/[\\/]/.test(clean) ? tab.path.split('/').slice(0, -1).join('/') : ''
+    tab.path = safeProjectPath(dir ? `${dir}/${clean}` : clean)
     tab.name = tab.path
   } else {
     tab.name = normalizeFileName(clean)
@@ -495,6 +503,7 @@ export function saveNow() {
     tabs: userTabs.map((t) => ({
       id: t.id, name: t.name, path: t.path || undefined, code: t.code, baseline: t.baseline, open: t.open !== false,
     })),
+    folders: store.folders,
   })
   store.saveState = 'saved'
 }
@@ -573,6 +582,90 @@ function loadExampleFiles(files, { preserve = false } = {}) {
 export function newFile() {
   addTab(`script_${tabSeq + 1}.py`, t('script.new_template'))
   openPanel('right')
+}
+
+function workspacePathTaken(path) {
+  const folder = String(path).replace(/\/+$/, '')
+  if (store.folders.includes(folder)) return 'folder'
+  const tab = store.tabs.find((x) => x.path === folder)
+  return tab || null
+}
+
+/** Creates a file anywhere in the workspace (e.g. `config/params.yaml`). */
+export async function newWorkspaceFile() {
+  const value = await ask({
+    title: t('workspace.file_title'),
+    message: t('workspace.file_msg'),
+    fields: [{
+      key: 'path',
+      label: t('workspace.file_name'),
+      value: `script_${tabSeq + 1}.py`,
+      hint: t('workspace.file_hint'),
+    }],
+    confirmText: t('common.create'),
+  })
+  if (!value) return null
+  const path = safeProjectPath(value.path)
+  if (!path) { toast(t('workspace.invalid_name'), 'warn'); return null }
+  const existing = workspacePathTaken(path)
+  if (existing) {
+    if (existing !== 'folder') { switchTab(existing.id); openPanel('right') }
+    toast(t('workspace.exists', { name: path }), 'warn')
+    return existing === 'folder' ? null : existing
+  }
+  const code = isPythonFile(path) ? t('script.new_template') : ''
+  openPanel('right')
+  const tab = addTab(path, code, { path })
+  toast(t('workspace.created_file', { name: path }))
+  return tab
+}
+
+/** Creates an empty folder in the workspace tree (files can be added to it). */
+export async function newWorkspaceFolder() {
+  const value = await ask({
+    title: t('workspace.folder_title'),
+    message: t('workspace.folder_msg'),
+    fields: [{
+      key: 'path',
+      label: t('workspace.folder_name'),
+      value: 'config',
+      hint: t('workspace.folder_hint'),
+    }],
+    confirmText: t('common.create'),
+  })
+  if (!value) return null
+  const path = safeProjectPath(value.path).replace(/\/+$/, '')
+  if (!path) { toast(t('workspace.invalid_name'), 'warn'); return null }
+  const existing = workspacePathTaken(path)
+  if (existing) { toast(t('workspace.exists', { name: path }), 'warn'); return null }
+  store.folders.push(path)
+  saveNow()
+  toast(t('workspace.created_folder', { name: path }))
+  return path
+}
+
+/** Downloads every workspace file (text, binary assets and folders) as a zip. */
+export function exportWorkspaceZip() {
+  const textFiles = store.tabs
+    .filter((tab) => !tab.readonly)
+    .map((tab) => ({ path: scriptName(tab), text: tab.code ?? '' }))
+  const assets = (store.project?.assets || []).map((asset) => ({ path: asset.path, b64: asset.b64 }))
+  if (!textFiles.length && !assets.length && !store.folders.length) {
+    toast(t('workspace.empty_export'), 'warn')
+    return null
+  }
+  let bytes
+  try {
+    bytes = writeProjectZip({ files: textFiles, assets, folders: store.folders })
+  } catch (err) {
+    toast(t('workspace.export_failed', { error: String(err?.message || err) }), 'error')
+    return null
+  }
+  const base = String(store.project?.name || 'hivebr_workspace').replace(/\.zip$/i, '') || 'hivebr_workspace'
+  const name = `${base}.zip`
+  download(name, new Blob([bytes], { type: 'application/zip' }))
+  toast(t('workspace.exported', { name }))
+  return name
 }
 
 // ---- demonstração (aba somente leitura, não altera o script do usuário) ----
@@ -988,6 +1081,7 @@ export async function clearCachedFiles() {
   store.activeId = null
   tabSeq = 0
   store.project = null
+  store.folders.splice(0, store.folders.length)
   files.value = []
   store.error = null
   try {
@@ -1281,6 +1375,7 @@ export function applyLearningBundle(payload) {
       })
       store.tabs.splice(0, store.tabs.length, ...tabs)
       store.project = null
+      store.folders.splice(0, store.folders.length)
       const first = tabs.find((tab) => tab.open !== false) || tabs[0]
       loadTab(first)
       saveNow()
@@ -1734,6 +1829,7 @@ async function loadProjectFile(file) {
   store.tabs.splice(0, store.tabs.length)
   store.activeId = null
   tabSeq = 0
+  store.folders.splice(0, store.folders.length, ...project.folders)
   for (const entry of project.files) {
     store.tabs.push({
       id: 't' + ++tabSeq,
