@@ -202,6 +202,26 @@ await test('capture images render in the preview and in both exports', async () 
   check(info.captures > 0, `print document has no capture image (${info.images} images)`)
 })
 
+await test('uploads an external image and inserts it into the report', async () => {
+  await page.locator('button[aria-label="Inserir captura de tela"]').click()
+  const modal = page.locator('[role="dialog"]:has-text("Inserir Captura de Tela")')
+  await modal.waitFor({ timeout: 5000 })
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: 'external.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl9sAAAAASUVORK5CYII=', 'base64'),
+  })
+  const item = modal.locator('.capture-item', { hasText: 'external.png' })
+  await item.waitFor({ timeout: 5000 })
+  await item.click()
+  await sleep(400)
+
+  const img = page.locator('.md-preview img').last()
+  await img.waitFor({ timeout: 5000 })
+  const src = await img.getAttribute('src')
+  check(src?.startsWith('data:image/png;base64,'), `uploaded image not inserted: ${String(src).slice(0, 40)}`)
+})
+
 const failed = results.filter((r) => !r.ok)
 if (pageErrors.length) console.log('\nPage errors:\n' + pageErrors.join('\n'))
 console.log(`\n${results.length - failed.length} passed, ${failed.length} failed` + (pageErrors.length ? `, ${pageErrors.length} page error(s)` : ''))

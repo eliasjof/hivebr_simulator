@@ -1,7 +1,7 @@
 // Worker that hosts Pyodide and runs the hiveBr simulator.
 // While Python runs, this thread is blocked: UI commands arrive through the SAB ring.
 import { RingReader } from './ring.js'
-import { safeFileName } from '../utils/fileNames.js'
+import { safeProjectPath } from '../utils/fileNames.js'
 
 let pyodide = null
 let reader = null
@@ -136,36 +136,64 @@ async function init({ zipUrl, sab, pyodideUrl, clientConfig }) {
 // Editor tabs are written to a dedicated folder so the entry script can import
 // its siblings (`from my_module import ...`). The folder is cleared every run,
 // so removing a tab also removes the module. Helper extensions (.json, .csv,
-// .txt…) are kept so scripts can read them too.
-const safeName = safeFileName
-
-function syncUserFiles(files, mainName, mainCode) {
-  pyodide.FS.mkdirTree(USER_DIR)
-  for (const name of pyodide.FS.readdir(USER_DIR)) {
+// .txt…) are kept so scripts can read them too. Uploaded projects keep their
+// relative folders (config/, lib/…) and binary assets.
+function clearDir(path) {
+  let names = []
+  try { names = pyodide.FS.readdir(path) } catch { return }
+  for (const name of names) {
     if (name === '.' || name === '..') continue
-    try { pyodide.FS.unlink(`${USER_DIR}/${name}`) } catch { /* ignore */ }
+    const child = `${path}/${name}`
+    let stat
+    try { stat = pyodide.FS.stat(child) } catch { continue }
+    if (pyodide.FS.isDir(stat.mode)) {
+      clearDir(child)
+      try { pyodide.FS.rmdir(child) } catch { /* ignore */ }
+    } else {
+      try { pyodide.FS.unlink(child) } catch { /* ignore */ }
+    }
   }
+}
+
+function writeUserFile(path, data, options) {
+  const rel = safeProjectPath(path)
+  if (!rel) return null
+  const full = `${USER_DIR}/${rel}`
+  const dir = full.slice(0, full.lastIndexOf('/'))
+  if (dir) pyodide.FS.mkdirTree(dir)
+  pyodide.FS.writeFile(full, data, options)
+  return rel
+}
+
+function syncUserFiles(files, mainName, mainCode, assets) {
+  pyodide.FS.mkdirTree(USER_DIR)
+  clearDir(USER_DIR)
   const written = new Set()
   for (const f of files || []) {
     if (!f || typeof f.code !== 'string') continue
-    const name = safeName(f.name)
-    if (written.has(name)) continue
-    written.add(name)
-    pyodide.FS.writeFile(`${USER_DIR}/${name}`, f.code, { encoding: 'utf8' })
+    const rel = writeUserFile(f.path || f.name, f.code, { encoding: 'utf8' })
+    if (rel) written.add(rel)
   }
-  const main = safeName(mainName)
-  pyodide.FS.writeFile(`${USER_DIR}/${main}`, String(mainCode ?? ''), { encoding: 'utf8' })
-  return main
+  for (const asset of assets || []) {
+    if (!asset || typeof asset.b64 !== 'string') continue
+    const rel = safeProjectPath(asset.path)
+    if (!rel || written.has(rel)) continue
+    const bytes = Uint8Array.from(atob(asset.b64), (c) => c.charCodeAt(0))
+    writeUserFile(rel, bytes)
+    written.add(rel)
+  }
+  const main = writeUserFile(mainName, String(mainCode ?? ''), { encoding: 'utf8' })
+  return main || 'user_script.py'
 }
 
-async function run({ code, autostart, files, mainName }) {
+async function run({ code, autostart, files, mainName, project, assets }) {
   running = true
   try {
     if (!scipyDone && scipyPromise) {
       boot('scipy', 0.97)
       await scipyPromise
     }
-    const main = syncUserFiles(files, mainName, code)
+    const main = syncUserFiles(files, mainName, code, assets)
     const scan = [code, ...(files || []).map((f) => f?.code)].filter((s) => typeof s === 'string').join('\n')
     try {
       await pyodide.loadPackagesFromImports(scan, quiet('imports', 0.98))
@@ -177,7 +205,7 @@ async function run({ code, autostart, files, mainName }) {
     send('run_started', {})
     let result
     try {
-      const json = runner.run_user_code(code, !!autostart, main)
+      const json = runner.run_user_code(code, !!autostart, main, project ? USER_DIR : '')
       result = JSON.parse(json)
     } catch (e) {
       result = {

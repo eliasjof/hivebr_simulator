@@ -12,8 +12,8 @@ import ScriptActionsModal from './ScriptActionsModal.vue'
 import { t, locale } from '../i18n/index.js'
 import { CM_PHRASES_PT } from '../i18n/cm-phrases.js'
 import {
-  store, setCode, runCode, toggleSim, newFile, pickFile, downloadScript,
-  switchTab, closeTab, openTab, duplicateDemo, openPanel, togglePanel, toggleRightMaximized, isPythonFile, toast,
+  store, setCode, runCode, toggleSim, newFile, pickFile, openProjectZip, downloadScript,
+  switchTab, closeTab, openTab, duplicateDemo, openPanel, togglePanel, toggleRightMaximized, isPythonFile, toast, clearCachedFiles,
 } from '../state/store.js'
 import { learning } from '../learning/progress.js'
 import { teacherSession, lockSession } from '../learning/teacher.js'
@@ -297,6 +297,8 @@ const pyKeys = [
       <button class="btn ghost icon sm plus" :aria-label="t('file.new')" :data-tip="t('file.new')" @click="newFile"><Icon name="plus" :size="14" /></button>
       <span class="sp" />
       <button class="btn ghost icon sm" :aria-label="t('file.open_short')" :data-tip="t('file.open_tip')" @click="pickFile"><Icon name="open" :size="14" /></button>
+      <button class="btn ghost icon sm" :aria-label="t('file.open_project')" :data-tip="t('file.open_project_tip')" @click="openProjectZip"><Icon name="upload" :size="14" /></button>
+      <button class="btn ghost icon sm danger" :aria-label="t('file.clear_files')" :data-tip="t('file.clear_files_tip')" @click="clearCachedFiles"><Icon name="trash" :size="14" /></button>
       <button class="btn ghost icon sm" :aria-label="t('file.download')" :data-tip="t('file.download')" data-tip-pos="end" :disabled="!activeTab" @click="downloadScript()"><Icon name="download" :size="14" /></button>
     </div>
     <div v-if="store.readonly" class="banner ro" role="note">
@@ -336,7 +338,7 @@ const pyKeys = [
       <button v-for="k in pyKeys" :key="k.l" type="button" :class="{ 'kb-wide': k.wide }" :aria-label="k.title" @click="k.run()">{{ k.l }}</button>
     </div>
     <footer v-if="activeTab" class="efoot">
-      <button class="btn sm" :class="'run-' + runMode" :disabled="runDisabled" :data-tip="runTip" @click="onRunClick">
+      <button class="btn sm" :class="runMode === 'pause' ? 'run-pause' : 'run-go'" :disabled="runDisabled" :data-tip="runTip" @click="onRunClick">
         <Icon :name="{ run: 'play', pause: 'pause' }[runMode]" :size="12" />{{ runLabel }}</button>
       <label class="switch" :data-tip="t('editor.autostart_tip')" data-tip-pos="up">
         <input v-model="store.autostart" type="checkbox" /> {{ t('editor.autostart') }}</label>

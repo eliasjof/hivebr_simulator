@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
+import { zipSync, strToU8 } from 'fflate'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const dist = path.resolve(here, '..', '..', 'dist')
@@ -244,6 +245,44 @@ await test('running a non-Python helper warns that the entry must be .py', async
   await sleep(400)
   const warnings = (await page.locator('.toast.warn').allTextContents()).join(' ')
   check(warnings.includes('.py'), `expected a .py warning, got: ${warnings}`)
+})
+
+await test('imports a .zip project, runs its entry and clears cached files', async () => {
+  const archive = zipSync({
+    'demo/main.py': strToU8('from pathlib import Path\nprint("ZIP_OK", Path("config/data.txt").read_text().strip())\n'),
+    'demo/helper.py': strToU8('VALUE = 1\n'),
+    'demo/config/data.txt': strToU8('hello\n'),
+  })
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('.tabs').getByRole('button', { name: /Importar projeto/ }).click(),
+  ])
+  await chooser.setFiles({ name: 'demo.zip', mimeType: 'application/zip', buffer: Buffer.from(archive) })
+  const prompt = page.locator('[role="dialog"]').filter({ hasText: 'Importar projeto' })
+  await prompt.waitFor({ timeout: 10000 })
+  await prompt.getByRole('button', { name: 'Substituir scripts' }).click()
+
+  await page.waitForFunction(() => {
+    const tabs = [...document.querySelectorAll('.etab .tab')].map((t) => t.textContent)
+    const nav = document.querySelector('.nav')?.textContent || ''
+    return tabs.some((t) => t.includes('main.py'))
+      && nav.includes('demo.zip') && nav.includes('config/data.txt') && nav.includes('helper.py')
+  }, null, { timeout: 10000 })
+
+  await page.locator('.efoot .run-go').click()
+  await page.waitForFunction(() => document.querySelector('.log')?.textContent.includes('ZIP_OK hello'), null, { timeout: 60000 })
+  await page.waitForFunction(() => /parado/i.test(document.querySelector('[data-testid="pill"]')?.textContent || ''), null, { timeout: 30000 })
+
+  // The trash button under the tabs drops the imported project and every tab.
+  await page.locator('.tabs').getByRole('button', { name: 'Limpar arquivos em cache' }).click()
+  const clearPrompt = page.locator('[role="dialog"]').filter({ hasText: 'Limpar arquivos em cache' })
+  await clearPrompt.waitFor({ timeout: 10000 })
+  await clearPrompt.getByRole('button', { name: 'Limpar arquivos', exact: true }).click()
+  await page.waitForFunction(() => {
+    const tabs = [...document.querySelectorAll('.etab .tab')].map((t) => t.textContent)
+    return tabs.length === 1 && tabs[0].includes('meu_script.py')
+  }, null, { timeout: 10000 })
+  check(await page.locator('.nav').getByText('demo.zip').count() === 0, 'project row should be gone after clearing files')
 })
 
 const failed = results.filter((r) => !r.ok)

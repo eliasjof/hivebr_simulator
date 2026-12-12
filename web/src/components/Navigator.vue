@@ -103,6 +103,9 @@ onBeforeUnmount(() => { document.removeEventListener('pointerdown', onDoc); docu
     <div class="tree">
       <button class="node h" :aria-expanded="open.script" @click="open.script = !open.script"><Icon :name="open.script ? 'chevronDown' : 'chevron'" :size="12" /><Icon name="code" :size="14" /><span class="lb strong">{{ t('nav.script') }}</span></button>
       <div v-if="open.script" class="kids">
+        <div v-if="store.project" class="node project-row" :title="store.project.name">
+          <Icon name="upload" :size="12" /><span class="lb mono">{{ store.project.name }}</span><span class="count">{{ fmtInt(store.project.files || 0) }}</span>
+        </div>
         <div v-for="tab in store.tabs" :key="tab.id" class="script-row">
           <button class="node script-main" :class="{ sel: tab.id === store.activeId, closed: tab.open === false }" @click="openTab(tab.id)">
             <span class="dot" /><span class="lb mono">{{ tabName(tab) }}</span><span v-if="tab.readonly" class="pill gray">{{ t('nav.readonly') }}</span><span v-else-if="tab.open === false" class="pill gray">{{ t('editor.closed_tag') }}</span>

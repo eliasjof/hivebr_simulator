@@ -8,6 +8,7 @@ import io
 import json
 import linecache
 import os
+import shutil
 import sys
 import sysconfig
 import traceback
@@ -65,13 +66,21 @@ def reset_edits():
 
 
 def script_path(filename: str | None = None) -> str:
-    """Entry script path. With ``filename`` the script lives beside its modules."""
+    """Entry script path. Nested project paths are kept so the script can open
+    sibling folders (`config/…`) with normal relative paths."""
     if not filename:
         return os.path.join(ROOT, "examples", "user_script.py")
-    name = os.path.basename(str(filename).replace("\\", "/")).strip() or "user_script.py"
-    if not name.endswith(".py"):
-        name += ".py"
-    return os.path.join(user_dir(), name)
+    parts = []
+    for segment in str(filename).replace("\\", "/").split("/"):
+        segment = segment.strip()
+        if not segment or segment in (".", ".."):
+            continue
+        parts.append(segment)
+    if not parts:
+        parts = ["user_script.py"]
+    if not parts[-1].endswith(".py"):
+        parts[-1] += ".py"
+    return os.path.join(user_dir(), *parts)
 
 
 # --------------------------------------------------------------- files ----
@@ -321,16 +330,36 @@ def _error_report(exc, script):
     }
 
 
-def run_user_code(code: str, autostart: bool = False, filename: str | None = None) -> str:
+def _ensure_project_config(project_root: str) -> None:
+    """Let a project without its own `config/` still call load_config()."""
+    source = os.path.join(ROOT, "config")
+    target = os.path.join(project_root, "config")
+    if not os.path.isdir(source) or os.path.exists(target):
+        return
+    try:
+        shutil.copytree(source, target)
+    except OSError:
+        pass
+
+
+def run_user_code(code: str, autostart: bool = False, filename: str | None = None,
+                  project_root: str | None = None) -> str:
     """Execute ``code`` as ``__main__`` and return the ``finished`` payload as JSON.
 
     ``filename`` selects the entry script inside the user scripts folder; its
-    siblings are importable, so the editor can hold several modules.
+    siblings are importable, so the editor can hold several modules. When
+    ``project_root`` is given (an uploaded .zip), the current working directory
+    is the project root, so relative paths such as ``config/default.yaml`` point
+    to the folders that came in the archive.
     """
     from . import simulator
 
+    project_root = str(project_root or "").strip() or None
     script = script_path(filename)
     os.makedirs(os.path.dirname(script), exist_ok=True)
+    if project_root:
+        os.makedirs(project_root, exist_ok=True)
+        _ensure_project_config(project_root)
     linecache.cache[script] = (len(code), None, code.splitlines(True), script)
     saved = (sys.argv, list(sys.path), os.getcwd())
     modules_before = set(sys.modules)
@@ -340,9 +369,11 @@ def run_user_code(code: str, autostart: bool = False, filename: str | None = Non
     simulator.autostart = bool(autostart)
     _prepare_matplotlib()
     _reset_figure_state()
-    sys.argv = ["user_script.py"]
+    sys.argv = [os.path.basename(script)]
     sys.path.insert(0, os.path.dirname(script))  # like running the file: siblings are importable
-    os.chdir(ROOT)
+    if project_root and project_root not in sys.path:
+        sys.path.insert(0, project_root)         # root modules importable from nested entries
+    os.chdir(project_root or ROOT)
     namespace = {"__name__": "__main__", "__file__": script, "__builtins__": builtins,
                  "__doc__": None, "__package__": None, "__spec__": None, "__loader__": None}
     try:

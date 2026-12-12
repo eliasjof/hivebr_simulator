@@ -1,5 +1,9 @@
 """Runner contract, pacing, overlays, matplotlib capture and error reporting."""
+import contextlib
+import io
+import json
 import sys
+from pathlib import Path
 
 from harness import check, env, run_for
 
@@ -75,8 +79,35 @@ print(__name__, __file__, sys.argv, os.getcwd(), Path(__file__).resolve().parent
         r = e.run(code)
         check(r["ok"], r)
         root = str(e.root.resolve())
-        check(f"__main__ {e.root}/examples/user_script.py ['user_script.py']" in e.stdout, e.stdout)
+        entry = Path(e.root) / "examples" / "user_script.py"
+        check(f"__main__ {entry} ['user_script.py']" in e.stdout, e.stdout)
         check(e.stdout.strip().endswith("True"), e.stdout)
+
+
+def test_project_entry_runs_from_its_folder():
+    """Uploaded .zip projects keep folders: entry imports siblings and opens config/."""
+    with env() as e:
+        project = Path(e.runner.user_dir()) / "demo"
+        (project / "src").mkdir(parents=True)
+        (project / "config").mkdir()
+        (project / "config" / "settings.json").write_text('{"gain": 3}', encoding="utf-8")
+        (project / "src" / "helper.py").write_text("VALUE = 7\n", encoding="utf-8")
+        code = '''import json, os
+from pathlib import Path
+import helper
+print("entry", Path(__file__).name, os.getcwd() == str(Path(__file__).resolve().parent.parent))
+print("helper", helper.VALUE)
+print("config", json.loads(Path("config/settings.json").read_text())["gain"])
+'''
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            raw = e.runner.run_user_code(code, False, "demo/src/main.py", project_root=str(project))
+        result = json.loads(raw)
+        check(result["ok"], result)
+        text = out.getvalue()
+        check("entry main.py True" in text, text)
+        check("helper 7" in text, text)
+        check("config 3" in text, text)
 
 
 def test_files_reported_and_modules_purged():
@@ -89,7 +120,7 @@ Path("out.txt").write_text("hello")
     with env() as e:
         r = e.run(code)
         check(r["ok"], r)
-        paths = [f["path"] for f in r["files"]]
+        paths = [f["path"].replace("\\", "/") for f in r["files"]]
         check(any(p.endswith("/out.txt") for p in paths) and all(f["size"] >= 0 for f in r["files"]), r["files"])
         check("line_follower" not in sys.modules and "hivebr" in sys.modules and "numpy" in sys.modules)
         r2 = e.run("pass")
