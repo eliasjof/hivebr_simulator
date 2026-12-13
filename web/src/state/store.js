@@ -1635,6 +1635,7 @@ function wire() {
       name: String(p.title || '').trim() || t('plots.fig_n', { n: store.figures.length + 1 }),
       title: '',
       caption: '',
+      captionPos: 'bottom',
       xLabel: '',
       yLabel: '',
       font: 'sans-serif',

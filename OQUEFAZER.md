@@ -156,12 +156,14 @@ o robô precisa atingir o alvo, completar a volta, desviar etc.
 | 2 | Cinemática e controle | `cinematica`, `navegacao` | vx/vy, v/ω, chegar ao alvo |
 | 3 | Percepção e desvio | `navegacao`, `percepcao` | chegar com orientação, APF com LiDAR |
 | 4 | Planejamento de caminho | `planejamento`, `multirobo`, `projeto` | BFS, A*, RRT, RRT*, curvas paramétricas |
-| 5 | Manipuladores 3D | `manipulador`, `projeto` | tabela DH, URDF, matrizes e célula SCARA |
-| 6 | Seguidor de linha | `linha`, `projeto` | bang-bang, proporcional, adaptativo, PID e relatório final |
+| 5 | Transformações e mapas | `transformacoes`, `projeto` | rotação 2D, matriz homogênea 3D e mapa do LiDAR em outra pose |
+| 6 | Manipuladores 3D | `manipulador`, `projeto` | tabela DH, URDF, matrizes e célula SCARA |
+| 7 | Seguidor de linha | `linha`, `projeto` | bang-bang, proporcional, adaptativo, PID e relatório final |
 
 A sequência continua **recomendada, não bloqueante**. O nível 2 cobre
-cinemática e navegação; o nível 6 reúne todos os exercícios do seguidor de
-linha, com um projeto final feito no relatório.
+cinemática e navegação; o nível 5 introduz as transformações homogêneas que
+sustentam o manipulador do nível 6; o nível 7 reúne todos os exercícios do
+seguidor de linha, com um projeto final feito no relatório.
 
 Categorias novas no catálogo: `python` e `planejamento`. As demais atividades
 reaproveitam `locomocao`, `controle`, `percepcao` e `linha`.
@@ -1101,7 +1103,8 @@ Status: **concluída e validada** nesta rodada.
   volta; o PID completo faz duas voltas em ~31 s por volta e o script de chegada
   imprime `CHEGADA DETECTADA` ao reencontrar a faixa.
 - Testes Node de currículo, i18n, exemplos e professor passam; o build e o
-  `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios.
+  `learning.e2e.mjs` foram ajustados para seis níveis e seis relatórios naquela
+  fase (a Fase 17 ampliou o currículo para sete níveis).
 
 ## Fase 11 — Trava de cópia/colagem e modo professor discreto
 
@@ -1251,6 +1254,44 @@ Status: **concluída e validada** nesta rodada.
 Validação: `node --test "tests/**/*.test.mjs"` 66/66,
 `node tests/e2e/learning.e2e.mjs` 21/21 e `npm run build` concluído.
 
+## Fase 17 — Nível 5 de transformações, trava de devtools e legendas de figuras
+
+Status: **concluída e validada** nesta rodada.
+
+- Novo nível 5 “Transformações e mapas” e trilha `transformacoes`, imediatamente
+  antes dos manipuladores (que passam a nível 6; o seguidor de linha vira nível 7):
+  | Atividade | Template | XP | Medalha | Objetivo |
+  |---|---|---:|---|---|
+  | `transformacao-2d` | `transformacao_2d.py` | 100 | 🔄 Transformação 2D | `TRANSFORMACAO 2D OK` + figura |
+  | `transformacao-3d` | `transformacao_3d.py` | 120 | 🧊 Homogênea 3D | `TRANSFORMACAO 3D OK` + `mapa_3d.png` |
+  | `lidar-remap` | `lidar_remap.py` | 140 | 🗺️ Mapeador | `MAPA OK` + `mapa_remap.png` |
+- A sequência pedagógica vai da rotação 2D (matriz 3x3) à transformação
+  homogênea 3D completa (4x4 com roll, pitch, yaw e translação) e termina no
+  desafio de remapear a leitura do laser de uma pose para outra da rota.
+- `transformacao-2d` parte de uma varredura de 36 raios e leva os pontos do robô
+  ao mundo; `transformacao-3d` gira e translada uma nuvem 3D com
+  `Rz @ Ry @ Rx`; `lidar-remap` monta o mapa no mundo e aplica a inversa da pose
+  do robô B (`[[Rᵀ, -Rᵀt], [0, 0, 1]]`) para obter a vista local.
+- O projeto final `projeto-final-5` agora pede um relatório sobre transformações
+  e mapas (180 XP, 350 palavras); `projeto-final-6` cobre a célula de manipulação
+  (200 XP, 380 palavras) e `projeto-final-7` o seguidor de linha (220 XP, 400
+  palavras). Os limiares de XP passaram a `[0, 300, 800, 1500, 2200, 3000, 3800]`.
+- Durante uma atividade, F12 e os atalhos de devtools (Ctrl/Cmd+Shift+I/J/C/K/E/M,
+  Ctrl/Cmd+Alt+I/J/C e Ctrl/Cmd+U) e o menu de contexto são bloqueados em modo
+  aluno, com aviso no toast. É uma **dissuasão de sala**, não uma barreira de
+  segurança: o modo professor libera o bloqueio.
+- Na aba Figuras, a legenda agora é editável conforme o gráfico do aluno e pode
+  ser posicionada abaixo, acima, à esquerda ou à direita da figura. O texto e a
+  posição entram na prévia e nos downloads PNG/SVG/PDF.
+- Soluções e gabaritos em `professor/transformacoes/` (`transformacao_2d_resolvido.py`,
+  `transformacao_3d_resolvido.py`, `lidar_remap_resolvido.py`,
+  `relatorio_final_nivel_5.md` e `README.md`), fora de `web/templates` e do build.
+
+Validação: `npm run test:i18n` 6/6, `npm run test:examples` 4/4,
+`node --test tests/learning/learning.test.mjs` 26/26 (currículo, XP e relatórios
+com sete níveis), os três scripts resolvidos executados localmente com
+`MPLBACKEND=Agg` e `npm run build` concluído.
+
 ## Riscos e cuidados
 
 1. **Progresso local**: pode ser perdido ao limpar o navegador; exportar/importar resolve.
@@ -1264,7 +1305,7 @@ Validação: `node --test "tests/**/*.test.mjs"` 66/66,
 
 - A galeria mostra filtros de categoria e nível e agrupa os exemplos por categoria.
 - Todo exemplo tem `category`, `level` e `order` válidos.
-- O modal “Aprender” abre, mostra os seis níveis, atividades, XP e medalhas.
+- O modal “Aprender” abre, mostra os sete níveis, atividades, XP e medalhas.
 - Iniciar uma atividade carrega o exemplo correspondente e a marca como ativa.
 - Executar o exemplo ativo e cumprir os objetivos grava o progresso e mostra o toast.
 - Recarregar a página mantém XP, atividades concluídas e medalhas.
@@ -1295,19 +1336,20 @@ Registro histórico da rodada anterior; a validação da Fase 3 está na seção
 
 ## Estado atual do repositório
 
-Fases 1–11 concluídas e validadas. A Fase 5 expandiu o currículo com atividades
+Fases 1–17 concluídas e validadas. A Fase 5 expandiu o currículo com atividades
 contextuais, identidade local e bundles de progresso protegidos; a Fase 6
 adicionou o perfil visível (nome/turma), a sincronização do relatório e o modo
 professor local com planilha da turma; a Fase 7 deu um projeto final com
-relatório próprio a cada nível; a Fase 8 acrescentou o nível 5 de manipuladores,
+relatório próprio a cada nível; a Fase 8 acrescentou o nível de manipuladores,
 com o simulador SCARA 3D, URDF editável, câmera orbital, DH, matrizes
 homogêneas, cinemática direta/inversa e a célula com esteira e eletroímã; a
 Fase 9 trouxe os referenciais DH por junta, os centros J1–J3 e o acabamento
 suave do ombro e do cotovelo; a Fase 10 dedicou um nível ao seguidor de linha; a
 Fase 11 adicionou a trava de colagem nas atividades, liberada pelo modo
-professor com XP pausado e acesso discreto pela turma. O backend opcional e o
-refinamento do conteúdo das seções dos relatórios continuam como próximos
-passos.
+professor com XP pausado e acesso discreto pela turma; a Fase 17 inseriu o
+nível 5 de transformações e mapas, a trava de devtools e as legendas editáveis
+das figuras. O backend opcional e o refinamento do conteúdo das seções dos
+relatórios continuam como próximos passos.
 
 Arquivos principais:
 
@@ -1325,7 +1367,7 @@ Arquivos principais:
   DH, centros de junta, tambores de junta e HUD);
 - `web/python/tests/test_scara.py` e `web/tests/canvas/scara.test.mjs`;
 - `professor/scara/` (solução e URDF gabarito, fora do build da web);
-- 55 templates PT em `web/templates/` e 55 espelhos EN em `web/templates/en/`,
+- 61 templates PT em `web/templates/` e 61 espelhos EN em `web/templates/en/`,
   mais o par de URDFs (`scara_cell.urdf`);
 - novas entradas e categorias em `web/src/examples/catalog.js`.
 
@@ -1367,8 +1409,10 @@ na Fase 8:
 | `rrt` | 🌳 | `rrt_star` | ✨ |
 | `curvas` | 〰️ | `relatorio` | 📝 |
 | `projeto1` | 🧪 | `projeto2` | 🧭 |
-| `projeto3` | 🤖 | `projeto5` | 🦾 |
-| `dh` | 📐 | `urdf` | 🧱 |
-| `homogeneas` | 🧮 | `scara` | 🦾 |
-| `planejador` | 🧠 | `mestre` | 🏆 |
-| `manipulacao` | 🦾 | | |
+| `projeto3` | 🤖 | `projeto5` | 🧭 |
+| `projeto6` | 🦾 | `projeto7` | 🛤️ |
+| `transformacao2d` | 🔄 | `homogenea3d` | 🧊 |
+| `mapeador` | 🗺️ | `dh` | 📐 |
+| `urdf` | 🧱 | `homogeneas` | 🧮 |
+| `scara` | 🦾 | `planejador` | 🧠 |
+| `mestre` | 🏆 | `manipulacao` | 🦾 |

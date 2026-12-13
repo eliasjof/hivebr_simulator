@@ -23,8 +23,8 @@ export const DEMO_EXAMPLE_ID = 'demonstracao'
 /** Ordem de exibição das categorias na galeria. */
 export const CATEGORY_IDS = ['fundamentos', 'python', 'percepcao', 'linha', 'locomocao', 'controle', 'planejamento', 'multirobo', 'projeto']
 
-/** Níveis pedagógicos: 1 = técnico, 5 = manipuladores e cinemática 3D, 6 = seguidor de linha. */
-export const LEVEL_IDS = [1, 2, 3, 4, 5, 6]
+/** Níveis pedagógicos: 5 = transformações e mapas, 6 = manipuladores, 7 = seguidor de linha. */
+export const LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7]
 
 // Todos os exemplos agora vêm de web/templates/ (PT) e web/templates/en/ (EN).
 // Campos: id, file, group, category, level, order, readonly, pt/en com
@@ -65,7 +65,7 @@ const ENTRIES = [
     en: { filename: 'centralized_formation.py', title: 'Centralized formation', description: 'A SwarmController drives the four B-bots and keeps them in a circle around the centroid or in a line. It returns {id: (v, omega)}.', tags: ['centralized', 'SwarmController', 'formation'], robots: '4 differential B-bots' },
   },
   {
-    id: 'seguidor_de_linha', file: 'seguidor_de_linha.py', group: 'tutorial', category: 'linha', level: 6, order: 10,
+    id: 'seguidor_de_linha', file: 'seguidor_de_linha.py', group: 'tutorial', category: 'linha', level: 7, order: 10,
     pt: { title: 'Seguidor de linha com PID', description: 'Gera uma pista fechada aleatória e segue a linha com cinco sensores TCRT5000 e um controlador PID. Mostra os tempos das voltas.', tags: ['linha', 'PID', 'sensores TCRT5000'], robots: '1 seguidor de linha', notes: 'Grava config/line_track.png na pasta de trabalho a cada execução.' },
     en: { filename: 'line_follower_pid.py', title: 'PID line follower', description: 'Generates a random closed track and follows the line with five TCRT5000 sensors and a PID controller. Shows the lap times.', tags: ['line', 'PID', 'TCRT5000 sensors'], robots: '1 line follower', notes: 'Writes config/line_track.png to the working folder on every run.' },
   },
@@ -90,17 +90,17 @@ const ENTRIES = [
     en: { filename: 'decentralized_swarm_advanced.py', title: 'Decentralized swarm', description: 'Four HiveBrAgent agents with different gains, their own routes and neighbour separation. Uses comm_radius, LiDAR on and collisions resolved by pushing robots apart.', tags: ['swarm', 'HiveBrAgent', 'LiDAR'], robots: '4 differential B-bots' },
   },
   {
-    id: 'line_follower', file: 'line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 20,
+    id: 'line_follower', file: 'line_follower.py', group: 'advanced', category: 'linha', level: 7, order: 20,
     pt: { title: 'Seguidor de linha', description: 'Seguidor de linha com sensores TCRT5000 e PID. Gera a pista aleatória em config/line_track.png e mostra os tempos das voltas.', tags: ['linha', 'PID', 'sensores TCRT5000'], robots: '1 seguidor de linha', notes: 'Aceita argumentos de linha de comando; no navegador valem os padrões.' },
     en: { filename: 'line_follower.py', title: 'Line follower', description: 'Line follower with TCRT5000 sensors and PID. Generates the random track in config/line_track.png and shows the lap times.', tags: ['line', 'PID', 'TCRT5000 sensors'], robots: '1 line follower', notes: 'Accepts command-line arguments; in the browser the defaults apply.' },
   },
   {
-    id: 'multi_line_follower', file: 'multi_line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 30,
+    id: 'multi_line_follower', file: 'multi_line_follower.py', group: 'advanced', category: 'linha', level: 7, order: 30,
     pt: { title: 'Vários seguidores de linha', description: 'Vários seguidores de linha na mesma pista, partindo do mesmo ponto, cada um com um conjunto de ganhos PID. Compara os tempos por volta.', tags: ['linha', 'PID', 'comparação de ganhos'], robots: '4 seguidores de linha' },
     en: { filename: 'multi_line_follower.py', title: 'Multiple line followers', description: 'Several line followers on the same track, starting from the same point, each with its own set of PID gains. Compares lap times.', tags: ['line', 'PID', 'gain comparison'], robots: '4 line followers' },
   },
   {
-    id: 'linha_pid_didatico', file: 'linha_pid_didatico.py', group: 'tutorial', category: 'linha', level: 6, order: 35,
+    id: 'linha_pid_didatico', file: 'linha_pid_didatico.py', group: 'tutorial', category: 'linha', level: 7, order: 35,
     pt: { title: 'PID Didático (6 robôs: P, I, D, PI, PD, PID)', description: 'Seis robôs na mesma pista, cada um com uma configuração clássica de PID isolada e combinada. Visualiza o efeito de cada termo. Ideal para demonstração do professor: a opção MOSTRAR_GRAFICOS gera os gráficos de erro médio, erro máximo e tempo na linha ao final.', tags: ['linha', 'PID', 'didático', 'professor', 'comparação'], robots: '6 seguidores de linha' },
     en: { filename: 'linha_pid_didatico.py', title: 'PID Didactic (6 robots: P, I, D, PI, PD, PID)', description: 'Six robots on the same track, each with a classic PID configuration isolated and combined. Visualizes the effect of each term. Ideal for teacher demonstration: the SHOW_CHARTS option plots mean error, max error and time on line at the end.', tags: ['line', 'PID', 'didactic', 'teacher', 'comparison'], robots: '6 line followers' },
   },
@@ -115,7 +115,7 @@ const ENTRIES = [
     en: { filename: 'hexagonal_holonomic.py', title: 'Hexagonal holonomic robot', description: 'Robot with three omnidirectional wheels at 120°. Servo control with inverse kinematics and control allocation to respect the wheel speed limit.', tags: ['hexagonal', 'holonomic', 'inverse kinematics'], robots: '1 hexagonal holonomic robot' },
   },
   {
-    id: 'run_hexagonal_holonomic_line_follower', file: 'run_hexagonal_holonomic_line_follower.py', group: 'advanced', category: 'linha', level: 6, order: 40,
+    id: 'run_hexagonal_holonomic_line_follower', file: 'run_hexagonal_holonomic_line_follower.py', group: 'advanced', category: 'linha', level: 7, order: 40,
     pt: { title: 'Seguidor de linha hexagonal', description: 'Robô hexagonal com sensores TCRT5000 e PID sobre o erro da linha. O comando (v, omega) vira velocidades das rodas pela cinemática inversa.', tags: ['hexagonal', 'linha', 'PID'], robots: '1 robô hexagonal seguidor de linha', notes: 'O painel de texto (draw_callback) não aparece no navegador: a fonte do pygame é simulada e o texto não é desenhado.' },
     en: { filename: 'hexagonal_line_follower.py', title: 'Hexagonal line follower', description: 'Hexagonal robot with TCRT5000 sensors and PID on the line error. The (v, omega) command becomes wheel speeds through inverse kinematics.', tags: ['hexagonal', 'line', 'PID'], robots: '1 hexagonal line-follower robot', notes: 'The text panel (draw_callback) does not appear in the browser: the pygame font is simulated and text is not drawn.' },
   },
@@ -170,22 +170,22 @@ const ENTRIES = [
     en: { filename: 'apf_lidar.py', title: 'Potential field with LiDAR', description: 'Activity: complete the LiDAR ray repulsion and cross the corridor to (6.375, 2.25) without colliding.', tags: ['APF', 'LiDAR', 'potential field', 'activity'], robots: '1 differential B-bot with LiDAR' },
   },
   {
-    id: 'linha_bangbang', file: 'linha_bangbang.py', group: 'tutorial', category: 'linha', level: 6, order: 40,
+    id: 'linha_bangbang', file: 'linha_bangbang.py', group: 'tutorial', category: 'linha', level: 7, order: 40,
     pt: { title: 'Seguidor de linha bang-bang', description: 'Atividade: complete o controle liga-desliga (if/elif/else com LIMIAR) e faça o robô completar uma volta.', tags: ['linha', 'bang-bang', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_bangbang.py', title: 'Bang-bang line follower', description: 'Activity: complete the on-off control (if/elif/else with LIMIAR) and make the robot finish one lap.', tags: ['line', 'bang-bang', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_rodas', file: 'linha_rodas.py', group: 'tutorial', category: 'linha', level: 6, order: 45,
+    id: 'linha_rodas', file: 'linha_rodas.py', group: 'tutorial', category: 'linha', level: 7, order: 45,
     pt: { title: 'Seguidor com velocidades das rodas', description: 'Atividade: calcule a velocidade da roda esquerda e da direita, como em um Arduino, e complete uma volta.', tags: ['linha', 'rodas', 'Arduino', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_wheels.py', title: 'Line follower with wheel speeds', description: 'Activity: compute the left and right wheel speeds, like Arduino code, and finish one lap.', tags: ['line', 'wheels', 'Arduino', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_proporcional', file: 'linha_proporcional.py', group: 'tutorial', category: 'linha', level: 6, order: 50,
+    id: 'linha_proporcional', file: 'linha_proporcional.py', group: 'tutorial', category: 'linha', level: 7, order: 50,
     pt: { title: 'Seguidor de linha proporcional', description: 'Atividade: implemente omega = KP·erro e complete uma volta com erro pequeno.', tags: ['linha', 'proporcional', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_proportional.py', title: 'Proportional line follower', description: 'Activity: implement omega = KP*error and finish a lap with a small error.', tags: ['line', 'proportional', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_chegada', file: 'linha_chegada.py', group: 'tutorial', category: 'linha', level: 6, order: 55,
+    id: 'linha_chegada', file: 'linha_chegada.py', group: 'tutorial', category: 'linha', level: 7, order: 55,
     pt: { title: 'Parada na faixa de chegada', description: 'Atividade: detecte a faixa transversal com os cinco sensores e pare o robô sobre ela ao completar a volta.', tags: ['linha', 'chegada', 'sensores', 'atividade'], robots: '1 seguidor de linha', notes: 'Grava config/line_chegada.png na pasta de trabalho a cada execução.' },
     en: { filename: 'line_arrival.py', title: 'Stop at the finish stripe', description: 'Activity: detect the cross stripe with all five sensors and stop the robot on it at the end of the lap.', tags: ['line', 'finish stripe', 'sensors', 'activity'], robots: '1 line follower', notes: 'Writes config/line_chegada.png to the working folder on every run.' },
   },
@@ -255,12 +255,12 @@ const ENTRIES = [
     en: { filename: 'dock_parking.py', title: 'Dock parking', description: 'Activity: approach the dock and rotate in place to the final heading, like a loading truck.', tags: ['parking', 'pose', 'control', 'activity'], robots: '1 differential B-bot' },
   },
   {
-    id: 'faixa_adaptativa', file: 'faixa_adaptativa.py', group: 'tutorial', category: 'linha', level: 6, order: 60,
+    id: 'faixa_adaptativa', file: 'faixa_adaptativa.py', group: 'tutorial', category: 'linha', level: 7, order: 60,
     pt: { title: 'Seguidor de linha adaptativo', description: 'Atividade: reduza a velocidade quando o erro de linha crescer e mantenha a correção proporcional.', tags: ['linha', 'velocidade', 'adaptativo', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'adaptive_line.py', title: 'Adaptive line follower', description: 'Activity: slow down when the line error grows and keep the proportional correction.', tags: ['line', 'speed', 'adaptive', 'activity'], robots: '1 line follower' },
   },
   {
-    id: 'linha_pid', file: 'linha_pid.py', group: 'advanced', category: 'linha', level: 6, order: 50,
+    id: 'linha_pid', file: 'linha_pid.py', group: 'advanced', category: 'linha', level: 7, order: 50,
     pt: { title: 'Seguidor de linha com classe PID', description: 'Atividade: implemente update() de um PID e use-o para completar uma volta na pista.', tags: ['linha', 'PID', 'classe', 'atividade'], robots: '1 seguidor de linha' },
     en: { filename: 'line_pid.py', title: 'Line follower with a PID class', description: 'Activity: implement update() for a PID and use it to complete a lap on the track.', tags: ['line', 'PID', 'class', 'activity'], robots: '1 line follower' },
   },
@@ -305,22 +305,37 @@ const ENTRIES = [
     en: { filename: 'delivery_project.py', title: 'Project: autonomous delivery', description: 'Final project: the robot visits four stops in order, avoids boxes and writes entrega.csv and entrega.png.', tags: ['project', 'delivery', 'LiDAR', 'report'], robots: '1 differential B-bot with LiDAR', notes: 'Writes entrega.csv and entrega.png to the working folder.' },
   },
   {
-    id: 'scara_dh', file: 'scara_dh.py', group: 'advanced', category: 'controle', level: 5, order: 10,
+    id: 'transformacao_2d', file: 'transformacao_2d.py', group: 'advanced', category: 'python', level: 5, order: 10,
+    pt: { title: 'Transformação 2D com matriz homogênea', description: 'Atividade: monte a matriz 3x3 de rotação e translação, leve as leituras do LiDAR ao mundo e plote o mapa.', tags: ['transformação', 'matriz homogênea', 'rotação', 'LiDAR', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava mapa_2d.png na pasta de trabalho.' },
+    en: { filename: 'transform_2d.py', title: '2D transformation with a homogeneous matrix', description: 'Activity: build the 3x3 rotation and translation matrix, take the LiDAR readings to the world and plot the map.', tags: ['transformation', 'homogeneous matrix', 'rotation', 'LiDAR', 'activity'], robots: 'No robot — Python only', notes: 'Writes mapa_2d.png to the working folder.' },
+  },
+  {
+    id: 'transformacao_3d', file: 'transformacao_3d.py', group: 'advanced', category: 'python', level: 5, order: 20,
+    pt: { title: 'Transformação 3D homogênea', description: 'Atividade: monte a matriz 4x4 completa com rolagem, arfagem, guinada e translação e transforme pontos 3D.', tags: ['transformação', 'matriz homogênea', '3D', 'rotação', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava mapa_3d.png na pasta de trabalho.' },
+    en: { filename: 'transform_3d.py', title: '3D homogeneous transformation', description: 'Activity: build the complete 4x4 matrix with roll, pitch, yaw and translation and transform 3D points.', tags: ['transformation', 'homogeneous matrix', '3D', 'rotation', 'activity'], robots: 'No robot — Python only', notes: 'Writes mapa_3d.png to the working folder.' },
+  },
+  {
+    id: 'lidar_remap', file: 'lidar_remap.py', group: 'advanced', category: 'python', level: 5, order: 30,
+    pt: { title: 'Mapa do LiDAR visto de outra pose', description: 'Atividade: construa o mapa com uma leitura do laser em uma pose e reprojete os pontos na vista local de outra pose da rota.', tags: ['LiDAR', 'mapa', 'transformação', 'pose', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava mapa_remap.png na pasta de trabalho.' },
+    en: { filename: 'lidar_remap.py', title: 'LiDAR map seen from another pose', description: 'Activity: build the map from a laser scan at one pose and reproject the points into the local view of another pose on the route.', tags: ['LiDAR', 'map', 'transformation', 'pose', 'activity'], robots: 'No robot — Python only', notes: 'Writes mapa_remap.png to the working folder.' },
+  },
+  {
+    id: 'scara_dh', file: 'scara_dh.py', group: 'advanced', category: 'controle', level: 6, order: 10,
     pt: { title: 'Tabela DH do SCARA', description: 'Primeiro passo do manipulador: complete a tabela de Denavit-Hartenberg com theta, d, a e alpha das três juntas. A verificação confere a tabela com as dimensões do URDF.', tags: ['SCARA', 'DH', 'cinemática', 'manipulador'], robots: '1 manipulador SCARA', notes: 'Imprime DH OK quando a tabela está correta.' },
     en: { filename: 'scara_dh.py', title: 'SCARA DH table', description: 'First manipulator step: complete the Denavit-Hartenberg table with theta, d, a and alpha for the three joints. The check compares the table with the URDF dimensions.', tags: ['SCARA', 'DH', 'kinematics', 'manipulator'], robots: '1 SCARA manipulator', notes: 'Prints DH OK when the table is correct.' },
   },
   {
-    id: 'scara_urdf', file: 'scara_urdf.py', group: 'advanced', category: 'controle', level: 5, order: 20, files: ['scara_cell.urdf'],
+    id: 'scara_urdf', file: 'scara_urdf.py', group: 'advanced', category: 'controle', level: 6, order: 20, files: ['scara_cell.urdf'],
     pt: { title: 'URDF do braço SCARA', description: 'Preencha os três origins marcados com TODO no arquivo scara_cell.urdf: altura do ombro e comprimentos dos dois braços. O Python e o desenho 3D leem o mesmo arquivo.', tags: ['URDF', 'SCARA', 'XML', 'geometria'], robots: '1 manipulador SCARA', notes: 'A aba scara_cell.urdf acompanha o script; preencha os TODO antes de executar.' },
     en: { filename: 'scara_urdf.py', title: 'SCARA arm URDF', description: 'Fill the three origins marked with TODO in the scara_cell.urdf file: shoulder height and both arm lengths. Python and the 3D drawing read the same file.', tags: ['URDF', 'SCARA', 'XML', 'geometry'], robots: '1 SCARA manipulator', notes: 'The scara_cell.urdf tab ships with the script; fill the TODOs before running.' },
   },
   {
-    id: 'scara_matrizes', file: 'scara_matrizes.py', group: 'advanced', category: 'controle', level: 5, order: 30,
+    id: 'scara_matrizes', file: 'scara_matrizes.py', group: 'advanced', category: 'controle', level: 6, order: 30,
     pt: { title: 'Matrizes homogêneas do SCARA', description: 'Monte a matriz 4x4 de cada linha DH, multiplique as três e confira a cinemática direta em duas poses. O resultado deve devolver (3,0; 0; 1,1) com as juntas em zero.', tags: ['SCARA', 'matrizes', 'homogêneas', 'cinemática direta'], robots: '1 manipulador SCARA', notes: 'Imprime MATRIZ OK quando a cinemática direta está correta.' },
     en: { filename: 'scara_matrices.py', title: 'SCARA homogeneous matrices', description: 'Build the 4x4 matrix of each DH row, multiply the three and check forward kinematics in two poses. The result must be (3.0, 0, 1.1) with every joint at zero.', tags: ['SCARA', 'matrices', 'homogeneous', 'forward kinematics'], robots: '1 SCARA manipulator', notes: 'Prints MATRIZ OK when forward kinematics is correct.' },
   },
   {
-    id: 'scara_esteira', file: 'scara_esteira.py', group: 'advanced', category: 'controle', level: 5, order: 40, files: ['scara_cell.urdf'],
+    id: 'scara_esteira', file: 'scara_esteira.py', group: 'advanced', category: 'controle', level: 6, order: 40, files: ['scara_cell.urdf'],
     pt: { title: 'Célula SCARA 3D com esteira', description: 'Integração final do manipulador: use a tabela DH, as matrizes e a cinemática inversa para pegar cada peça da esteira e colocá-la na cesta da mesma cor, com o eletroímã como garra.', tags: ['SCARA', 'cinemática', 'DH', 'esteira', 'visão de cor'], robots: '1 manipulador SCARA + esteira', notes: 'Grava scara_relatorio.csv e imprime SCARA OK ao parar.' },
     en: { filename: 'scara_cell.py', title: '3D SCARA cell with conveyor', description: 'Final manipulator integration: use the DH table, the matrices and inverse kinematics to pick each part from the conveyor and place it in the matching basket, with the electromagnet as gripper.', tags: ['SCARA', 'kinematics', 'DH', 'conveyor', 'colour vision'], robots: '1 SCARA manipulator + conveyor', notes: 'Writes scara_relatorio.csv and prints SCARA OK when stopped.' },
   },

@@ -4,7 +4,7 @@
 // i18n key, so the pt-BR/en parity test keeps both languages in sync.
 // Activities reference examples from web/src/examples/catalog.js by id.
 
-export const LEVEL_IDS = [1, 2, 3, 4, 5, 6]
+export const LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7]
 
 export const LEVELS = [
   { id: 1, labelKey: 'learn.level.1', summaryKey: 'learn.level.1_summary' },
@@ -13,6 +13,7 @@ export const LEVELS = [
   { id: 4, labelKey: 'learn.level.4', summaryKey: 'learn.level.4_summary' },
   { id: 5, labelKey: 'learn.level.5', summaryKey: 'learn.level.5_summary' },
   { id: 6, labelKey: 'learn.level.6', summaryKey: 'learn.level.6_summary' },
+  { id: 7, labelKey: 'learn.level.7', summaryKey: 'learn.level.7_summary' },
 ]
 
 export const TRACKS = [
@@ -33,7 +34,7 @@ export const TRACKS = [
     titleKey: 'learn.track.navegacao', summaryKey: 'learn.track.navegacao_summary',
   },
   {
-    id: 'linha', level: 6,
+    id: 'linha', level: 7,
     titleKey: 'learn.track.linha', summaryKey: 'learn.track.linha_summary',
   },
   {
@@ -53,7 +54,11 @@ export const TRACKS = [
     titleKey: 'learn.track.projeto', summaryKey: 'learn.track.projeto_summary',
   },
   {
-    id: 'manipulador', level: 5,
+    id: 'transformacoes', level: 5,
+    titleKey: 'learn.track.transformacoes', summaryKey: 'learn.track.transformacoes_summary',
+  },
+  {
+    id: 'manipulador', level: 6,
     titleKey: 'learn.track.manipulador', summaryKey: 'learn.track.manipulador_summary',
   },
 ]
@@ -64,8 +69,10 @@ export const TRACKS = [
 //   3. Reach a target
 //   4. Reach a target with orientation
 //   5. Artificial potential field with LiDAR
-//   6. Line follower (bang-bang, proportional, adaptive and PID), in its own level
-//   7. Path planning (BFS, A*, RRT, RRT*, parametric curves)
+//   6. Path planning (BFS, A*, RRT, RRT*, parametric curves)
+//   7. 2D/3D homogeneous transformations and LiDAR map remapping
+//   8. Manipulator (DH table, URDF, homogeneous matrices and the SCARA cell)
+//   9. Line follower (bang-bang, proportional, adaptive and PID), in its own level
 export const ACTIVITIES = [
   // ---------------------------------------------------------------- level 1
   {
@@ -311,7 +318,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-bangbang',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'linha_bangbang',
     xp: 60,
@@ -332,7 +339,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-proporcional',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'linha_proporcional',
     xp: 70,
@@ -353,7 +360,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-rodas',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'linha_rodas',
     xp: 65,
@@ -376,7 +383,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-chegada',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'linha_chegada',
     xp: 100,
@@ -470,7 +477,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'faixa-adaptativa',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'faixa_adaptativa',
     xp: 80,
@@ -492,7 +499,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'linha-pid',
-    level: 6,
+    level: 7,
     track: 'linha',
     exampleId: 'linha_pid',
     xp: 70,
@@ -931,12 +938,82 @@ export const ACTIVITIES = [
       { kind: 'time_max', value: 90 },
     ],
   },
-  // Manipulator cell, level 5: DH table, URDF, homogeneous matrices, then the
+  // Transformations, level 5: 2D rotation, the complete 3D homogeneous matrix
+  // and the laser map remapping challenge before the manipulator cell.
+  {
+    id: 'transformacao-2d',
+    level: 5,
+    track: 'transformacoes',
+    exampleId: 'transformacao_2d',
+    xp: 100,
+    badge: 'transformacao2d',
+    badgeKey: 'learn.badge.transformacao2d',
+    titleKey: 'learn.act.transformacao_2d.title',
+    briefKey: 'learn.act.transformacao_2d.brief',
+    hints: [
+      'learn.act.transformacao_2d.hint1',
+      'learn.act.transformacao_2d.hint2',
+      'learn.act.transformacao_2d.hint3',
+    ],
+    goals: [
+      { kind: 'run_ok' },
+      { kind: 'console_has', text: 'TRANSFORMACAO 2D OK' },
+      { kind: 'figure_min', min: 1 },
+    ],
+    starGoals: [],
+  },
+  {
+    id: 'transformacao-3d',
+    level: 5,
+    track: 'transformacoes',
+    exampleId: 'transformacao_3d',
+    xp: 120,
+    badge: 'homogenea3d',
+    badgeKey: 'learn.badge.homogenea3d',
+    titleKey: 'learn.act.transformacao_3d.title',
+    briefKey: 'learn.act.transformacao_3d.brief',
+    hints: [
+      'learn.act.transformacao_3d.hint1',
+      'learn.act.transformacao_3d.hint2',
+      'learn.act.transformacao_3d.hint3',
+    ],
+    goals: [
+      { kind: 'run_ok' },
+      { kind: 'console_has', text: 'TRANSFORMACAO 3D OK' },
+      { kind: 'figure_min', min: 1 },
+      { kind: 'file_exists', path: 'mapa_3d.png' },
+    ],
+    starGoals: [],
+  },
+  {
+    id: 'lidar-remap',
+    level: 5,
+    track: 'transformacoes',
+    exampleId: 'lidar_remap',
+    xp: 140,
+    badge: 'mapeador',
+    badgeKey: 'learn.badge.mapeador',
+    titleKey: 'learn.act.lidar_remap.title',
+    briefKey: 'learn.act.lidar_remap.brief',
+    hints: [
+      'learn.act.lidar_remap.hint1',
+      'learn.act.lidar_remap.hint2',
+      'learn.act.lidar_remap.hint3',
+    ],
+    goals: [
+      { kind: 'run_ok' },
+      { kind: 'console_has', text: 'MAPA OK' },
+      { kind: 'figure_min', min: 1 },
+      { kind: 'file_exists', path: 'mapa_remap.png' },
+    ],
+    starGoals: [],
+  },
+  // Manipulator cell, level 6: DH table, URDF, homogeneous matrices, then the
   // conveyor integration. Each step is a separate activity so the student can
   // be checked before writing the full pick-and-place loop.
   {
     id: 'scara-dh',
-    level: 5,
+    level: 6,
     track: 'manipulador',
     exampleId: 'scara_dh',
     xp: 100,
@@ -953,7 +1030,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'scara-urdf',
-    level: 5,
+    level: 6,
     track: 'manipulador',
     exampleId: 'scara_urdf',
     xp: 110,
@@ -970,7 +1047,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'scara-matrizes',
-    level: 5,
+    level: 6,
     track: 'manipulador',
     exampleId: 'scara_matrizes',
     xp: 120,
@@ -987,7 +1064,7 @@ export const ACTIVITIES = [
   },
   {
     id: 'scara-esteira',
-    level: 5,
+    level: 6,
     track: 'manipulador',
     exampleId: 'scara_esteira',
     xp: 130,
@@ -1085,7 +1162,7 @@ export const ACTIVITIES = [
     track: 'projeto',
     exampleId: null,
     final: true,
-    xp: 200,
+    xp: 180,
     badge: 'projeto5',
     badgeKey: 'learn.badge.projeto5',
     titleKey: 'learn.act.projeto_final_5.title',
@@ -1102,14 +1179,31 @@ export const ACTIVITIES = [
     track: 'projeto',
     exampleId: null,
     final: true,
-    xp: 220,
+    xp: 200,
     badge: 'projeto6',
     badgeKey: 'learn.badge.projeto6',
     titleKey: 'learn.act.projeto_final_6.title',
     briefKey: 'learn.act.projeto_final_6.brief',
     hints: ['learn.act.projeto_final_6.hint1', 'learn.act.projeto_final_6.hint2'],
     goals: [
-      { kind: 'report_rubric', level: 6, minWords: 400, sections: 5 },
+      { kind: 'report_rubric', level: 6, minWords: 380, sections: 5 },
+    ],
+    starGoals: [],
+  },
+  {
+    id: 'projeto-final-7',
+    level: 7,
+    track: 'projeto',
+    exampleId: null,
+    final: true,
+    xp: 220,
+    badge: 'projeto7',
+    badgeKey: 'learn.badge.projeto7',
+    titleKey: 'learn.act.projeto_final_7.title',
+    briefKey: 'learn.act.projeto_final_7.brief',
+    hints: ['learn.act.projeto_final_7.hint1', 'learn.act.projeto_final_7.hint2'],
+    goals: [
+      { kind: 'report_rubric', level: 7, minWords: 400, sections: 5 },
     ],
     starGoals: [],
   },
@@ -1149,6 +1243,11 @@ export const ACHIEVEMENTS = [
     ],
   },
   {
+    id: 'transformacoes',
+    labelKey: 'learn.achievement.transformacoes',
+    requires: ['transformacao-2d', 'transformacao-3d', 'lidar-remap'],
+  },
+  {
     id: 'manipulacao',
     labelKey: 'learn.achievement.manipulacao',
     requires: ['scara-dh', 'scara-urdf', 'scara-matrizes', 'scara-esteira'],
@@ -1156,7 +1255,7 @@ export const ACHIEVEMENTS = [
   {
     id: 'seguidor',
     labelKey: 'learn.achievement.seguidor',
-    requires: ['linha-bangbang', 'linha-proporcional', 'linha-chegada', 'faixa-adaptativa', 'projeto-final-6'],
+    requires: ['linha-bangbang', 'linha-proporcional', 'linha-chegada', 'faixa-adaptativa', 'projeto-final-7'],
   },
   {
     id: 'mestre',

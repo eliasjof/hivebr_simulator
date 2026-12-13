@@ -56,7 +56,7 @@ test('curriculum references only real examples and known goal kinds', () => {
 test('helpers filter activities and find entries', () => {
   assert.equal(activityById('primeiro-movimento')?.level, 1)
   assert.equal(activityById('missing'), null)
-  assert.equal(trackById('linha')?.level, 6)
+  assert.equal(trackById('linha')?.level, 7)
   assert.ok(activitiesForLevel(2).length >= 1)
 })
 
@@ -185,10 +185,11 @@ test('phase 3 activities cover the classroom sequence and real examples', () => 
     'holonomico-vxvy', 'diferencial-vomega',
     'chegar-alvo', 'chegar-alvo-orientacao', 'apf-lidar',
     'linha-bangbang', 'linha-proporcional',
+    'transformacao-2d', 'transformacao-3d', 'lidar-remap',
     'grid-bfs', 'grid-astar', 'rrt', 'rrt-star', 'curvas-parametricas',
   ]
   for (const id of expected) assert.ok(activityById(id), `missing activity: ${id}`)
-  for (const id of ['python', 'cinematica', 'navegacao', 'planejamento']) {
+  for (const id of ['python', 'cinematica', 'navegacao', 'planejamento', 'transformacoes']) {
     assert.ok(trackById(id), `missing track: ${id}`)
   }
   // Every activity still references a catalog example, except the capstone.
@@ -203,6 +204,11 @@ test('achievements require the expected activities', () => {
     byId.planejador.requires,
     ['grid-bfs', 'grid-astar', 'rrt', 'rrt-star', 'curvas-parametricas'],
   )
+  assert.deepEqual(
+    byId.transformacoes.requires,
+    ['transformacao-2d', 'transformacao-3d', 'lidar-remap'],
+  )
+  assert.ok(byId.seguidor.requires.includes('projeto-final-7'))
   assert.deepEqual(
     byId.mestre.requires,
     ACTIVITIES.filter((a) => !a.optional).map((a) => a.id),
@@ -282,15 +288,16 @@ test('proseWordCount ignores headings, tables, images, HTML and comments', () =>
 
 test('each level has a final project with its own report rubric', () => {
   assert.equal(FINAL_ACTIVITIES.length, LEVELS.length)
-  assert.deepEqual(FINAL_ACTIVITIES.map((activity) => activity.level), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(FINAL_ACTIVITIES.map((activity) => activity.level), [1, 2, 3, 4, 5, 6, 7])
 
   const expected = [
     ['projeto-final-1', 120, 150],
     ['projeto-final-2', 140, 200],
     ['projeto-final-3', 160, 250],
     ['relatorio-final', 180, 300],
-    ['projeto-final-5', 200, 350],
-    ['projeto-final-6', 220, 400],
+    ['projeto-final-5', 180, 350],
+    ['projeto-final-6', 200, 380],
+    ['projeto-final-7', 220, 400],
   ]
   for (const [id, xp, minWords] of expected) {
     const final = finalActivityForLevel(Number(id.slice(-1)) || 4)
@@ -510,7 +517,7 @@ test('protected bundles encrypt the payload and reject a wrong password', async 
 
 test('xp thresholds match the expanded curriculum', async () => {
   const { XP_THRESHOLDS, levelForXp, xpForLevel } = await import('../../src/learning/progress.js')
-  assert.deepEqual(XP_THRESHOLDS, [0, 300, 800, 1500, 2200, 3000])
+  assert.deepEqual(XP_THRESHOLDS, [0, 300, 800, 1500, 2200, 3000, 3800])
   assert.equal(levelForXp(0), 1)
   assert.equal(levelForXp(299), 1)
   assert.equal(levelForXp(300), 2)
@@ -522,11 +529,14 @@ test('xp thresholds match the expanded curriculum', async () => {
   assert.equal(levelForXp(2200), 5)
   assert.equal(levelForXp(2999), 5)
   assert.equal(levelForXp(3000), 6)
+  assert.equal(levelForXp(3799), 6)
+  assert.equal(levelForXp(3800), 7)
   assert.equal(xpForLevel(1), 0)
   assert.equal(xpForLevel(4), 1500)
   assert.equal(xpForLevel(5), 2200)
   assert.equal(xpForLevel(6), 3000)
-  assert.equal(xpForLevel(7), null)
+  assert.equal(xpForLevel(7), 3800)
+  assert.equal(xpForLevel(8), null)
 })
 
 test('report identification updates without touching the student text', () => {
@@ -591,19 +601,19 @@ test('teacher counts one passing report per level', async () => {
   let summary = teacher.summarizeReport([report(1), report(2)])
   assert.equal(summary.reportHas, true)
   assert.equal(summary.reportDone, 2)
-  assert.equal(summary.reportTotal, 6)
+  assert.equal(summary.reportTotal, 7)
   assert.equal(summary.reportOk, false)
   assert.ok(summary.reportWords >= 700)
 
   // The legacy report without a level counts as level 4.
-  summary = teacher.summarizeReport([report(1), report(2), report(3), report(null), report(5), report(6)])
-  assert.equal(summary.reportDone, 6)
+  summary = teacher.summarizeReport([report(1), report(2), report(3), report(null), report(5), report(6), report(7)])
+  assert.equal(summary.reportDone, 7)
   assert.equal(summary.reportOk, true)
 
   // Two reports of the same level count once.
   summary = teacher.summarizeReport([report(1), report(1)])
   assert.equal(summary.reportDone, 1)
-  assert.equal(teacher.summarizeReport([]).reportTotal, 6)
+  assert.equal(teacher.summarizeReport([]).reportTotal, 7)
 })
 
 test('teacher roster summarizes bundles, deduplicates and exports a sheet', async () => {
@@ -678,7 +688,7 @@ test('teacher roster summarizes bundles, deduplicates and exports a sheet', asyn
   const requiredTotal = ACTIVITIES.filter((activity) => !activity.optional && !activity.final).length
   assert.deepEqual(
     cells.slice(0, 11),
-    ['HB-AAAA-BBBB', 'Ana Souza', 'Turma A', '900', '3', `3/${ACTIVITIES.length}`, `2/${requiredTotal}`, '6', '2', '1', '0/6'],
+    ['HB-AAAA-BBBB', 'Ana Souza', 'Turma A', '900', '3', `3/${ACTIVITIES.length}`, `2/${requiredTotal}`, '6', '2', '1', '0/7'],
   )
   assert.equal(cells[11], '0')
   assert.equal(cells[12], '1970-01-01')

@@ -38,6 +38,12 @@ const axisOptions = computed(() => [
   { id: 'x', label: t('figures.grid_x') },
   { id: 'y', label: t('figures.grid_y') },
 ])
+const CAPTION_POSITIONS = [
+  { id: 'bottom', key: 'figures.caption_pos_bottom' },
+  { id: 'top', key: 'figures.caption_pos_top' },
+  { id: 'left', key: 'figures.caption_pos_left' },
+  { id: 'right', key: 'figures.caption_pos_right' },
+]
 
 const preview = ref(null)
 const scroller = ref(null)
@@ -100,6 +106,9 @@ function composeTo(target, img = baseImg) {
   const caption = String(f.caption || '').trim()
   const xLabel = String(f.xLabel || '').trim()
   const yLabel = String(f.yLabel || '').trim()
+  const captionPos = ['top', 'bottom', 'left', 'right'].includes(String(f.captionPos))
+    ? String(f.captionPos)
+    : 'bottom'
 
   const spec = fontSpec()
   const fontSize = clamp(Number(f.fontSize) || 16, FONT_MIN, FONT_MAX)
@@ -112,16 +121,26 @@ function composeTo(target, img = baseImg) {
 
   const measurer = getMeasureCtx()
   measurer.font = spec
+  const captionSide = !!caption && (captionPos === 'left' || captionPos === 'right')
+  const captionW = captionSide ? Math.max(Math.round(lineH * 7), Math.round(iw * 0.3)) : iw
   const titleLines = title ? wrapLines(measurer, title, iw) : []
-  const captionLines = caption ? wrapLines(measurer, caption, iw) : []
+  const captionLines = caption ? wrapLines(measurer, caption, captionW) : []
+  const yLabelSpace = yLabel ? lineH + gap : 0
 
-  const left = pad + (yLabel ? lineH + gap : 0)
-  const top = pad + (titleLines.length ? titleLines.length * lineH + gap : 0)
+  let left = pad + yLabelSpace
+  let right = pad
+  let top = pad
   let bottom = pad
+  if (titleLines.length) top += titleLines.length * lineH + gap
   if (xLabel) bottom += gap + lineH
-  if (captionLines.length) bottom += (xLabel ? Math.round(gap / 2) : gap) + captionLines.length * lineH
+  if (captionLines.length) {
+    if (captionPos === 'top') top += captionLines.length * lineH + gap
+    else if (captionPos === 'bottom') bottom += (xLabel ? Math.round(gap / 2) : gap) + captionLines.length * lineH
+    else if (captionPos === 'left') left += captionW + gap
+    else right += captionW + gap
+  }
 
-  const W = Math.max(1, Math.round(left + iw + pad))
+  const W = Math.max(1, Math.round(left + iw + right))
   const H = Math.max(1, Math.round(top + ih + bottom))
 
   target.width = W
@@ -129,14 +148,15 @@ function composeTo(target, img = baseImg) {
   const ctx = target.getContext('2d')
   ctx.fillStyle = style.figureBg || '#ffffff'
   ctx.fillRect(0, 0, W, H)
-  ctx.drawImage(img, left, top, iw, ih)
+  const imageLeft = left
+  ctx.drawImage(img, imageLeft, top, iw, ih)
   ctx.fillStyle = style.textColor || '#111111'
   ctx.font = spec
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
   titleLines.forEach((line, i) => {
-    ctx.fillText(line, left + iw / 2, pad + i * lineH + lineH / 2)
+    ctx.fillText(line, imageLeft + iw / 2, pad + i * lineH + lineH / 2)
   })
 
   if (yLabel) {
@@ -149,16 +169,34 @@ function composeTo(target, img = baseImg) {
     ctx.textAlign = 'center'
   }
 
+  if (captionLines.length && captionPos === 'top') {
+    const y = pad + titleLines.length * lineH + (titleLines.length ? gap : 0)
+    captionLines.forEach((line, i) => {
+      ctx.fillText(line, imageLeft + iw / 2, y + i * lineH + lineH / 2)
+    })
+  }
+
+  if (captionLines.length && captionSide) {
+    const x = captionPos === 'left'
+      ? pad + yLabelSpace + captionW / 2
+      : imageLeft + iw + gap + captionW / 2
+    const blockH = captionLines.length * lineH
+    const y = top + ih / 2 - blockH / 2
+    captionLines.forEach((line, i) => {
+      ctx.fillText(line, x, y + i * lineH + lineH / 2)
+    })
+  }
+
   let y = top + ih
   if (xLabel) {
     y += gap
-    ctx.fillText(xLabel, left + iw / 2, y + lineH / 2)
+    ctx.fillText(xLabel, imageLeft + iw / 2, y + lineH / 2)
     y += lineH
   }
-  if (captionLines.length) {
+  if (captionLines.length && captionPos === 'bottom') {
     y += xLabel ? Math.round(gap / 2) : gap
     captionLines.forEach((line, i) => {
-      ctx.fillText(line, left + iw / 2, y + i * lineH + lineH / 2)
+      ctx.fillText(line, imageLeft + iw / 2, y + i * lineH + lineH / 2)
     })
   }
   return true
@@ -641,6 +679,7 @@ function loadPng(onDone) {
 }
 
 onMounted(() => {
+  if (!props.figure.captionPos) props.figure.captionPos = 'bottom'
   if (props.figure.svg_b64) {
     const doc = decodeSvg(props.figure.svg_b64)
     if (doc) {
@@ -657,7 +696,7 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.figure.title, props.figure.caption, props.figure.xLabel, props.figure.yLabel, props.figure.font, props.figure.fontSize],
+  () => [props.figure.title, props.figure.caption, props.figure.captionPos, props.figure.xLabel, props.figure.yLabel, props.figure.font, props.figure.fontSize],
   () => render(),
 )
 watch(style, () => scheduleRender(), { deep: true })
@@ -697,6 +736,12 @@ watch(style, () => scheduleRender(), { deep: true })
         <label class="field">
           <span class="label">{{ t('figures.caption') }}</span>
           <textarea v-model="figure.caption" class="input" rows="3" :placeholder="t('figures.caption_ph')" />
+        </label>
+        <label class="field">
+          <span class="label">{{ t('figures.caption_pos') }}</span>
+          <select v-model="figure.captionPos" class="input">
+            <option v-for="p in CAPTION_POSITIONS" :key="p.id" :value="p.id">{{ t(p.key) }}</option>
+          </select>
         </label>
         <div class="fv-row">
           <label class="field">
