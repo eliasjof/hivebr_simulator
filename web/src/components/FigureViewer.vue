@@ -58,6 +58,10 @@ let svgTemplate = null
 let pngImg = null
 let baseImg = null
 let firstFit = false
+// Título já desenhado pelo matplotlib (suptitle em subplots ou título do único
+// eixo). São glifos (paths), não texto editável: ao digitar um título novo,
+// trocamos o grupo por um <text> na mesma posição/tamanho.
+let titleTarget = null
 let renderSeq = 0
 let renderTimer = null
 let measureCtx = null
@@ -69,9 +73,15 @@ const previewStyle = computed(() => ({
 }))
 
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)) }
-function fontSpec() {
+function fontFamily() {
   const family = String(props.figure.font || 'sans-serif')
-  return `${clamp(Number(props.figure.fontSize) || 16, FONT_MIN, FONT_MAX)}px ${/\s/.test(family) ? `"${family}"` : family}`
+  return /\s/.test(family) ? `"${family}"` : family
+}
+function fontSpecAt(px) {
+  return `${px}px ${fontFamily()}`
+}
+function fontSpec() {
+  return fontSpecAt(clamp(Number(props.figure.fontSize) || 16, FONT_MIN, FONT_MAX))
 }
 function getMeasureCtx() {
   if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d')
@@ -103,6 +113,10 @@ function composeTo(target, img = baseImg) {
 
   const f = props.figure
   const title = String(f.title || '').trim()
+  // Com um título já desenhado no SVG, o campo "Título" substitui esse texto no
+  // lugar (feito em applyTitleToDoc); só compostos à parte quando não há título.
+  const replacesTitle = !!(title && titleTarget)
+  const overlayTitle = !!title && !replacesTitle
   const caption = String(f.caption || '').trim()
   const xLabel = String(f.xLabel || '').trim()
   const yLabel = String(f.yLabel || '').trim()
@@ -116,14 +130,14 @@ function composeTo(target, img = baseImg) {
   const gap = Math.max(6, Math.round(fontSize * 0.5))
   // Sem textos extras a imagem sai exatamente como o matplotlib gerou (sem
   // margens); com textos, abre espaço para desenhá-los fora da área do gráfico.
-  const hasOverlay = !!(title || caption || xLabel || yLabel)
+  const hasOverlay = !!(overlayTitle || caption || xLabel || yLabel)
   const pad = hasOverlay ? Math.max(12, Math.round(Math.min(iw, ih) * 0.035)) : 0
 
   const measurer = getMeasureCtx()
   measurer.font = spec
   const captionSide = !!caption && (captionPos === 'left' || captionPos === 'right')
   const captionW = captionSide ? Math.max(Math.round(lineH * 7), Math.round(iw * 0.3)) : iw
-  const titleLines = title ? wrapLines(measurer, title, iw) : []
+  const titleLines = overlayTitle ? wrapLines(measurer, title, iw) : []
   const captionLines = caption ? wrapLines(measurer, caption, captionW) : []
   const yLabelSpace = yLabel ? lineH + gap : 0
 
@@ -309,6 +323,92 @@ function axesBox(doc, ax) {
   return bg ? pathBox(bg.getAttribute('d')) : null
 }
 
+// O matplotlib escreve textos como grupos de glifos. O primeiro <g> interno
+// guarda a translação (início da linha de base) e a escala (fonte / 100).
+function textAnchor(group) {
+  const inner = [...group.children].find((el) => el.tagName === 'g' && /translate\(/.test(el.getAttribute('transform') || ''))
+  if (!inner) return null
+  const tr = inner.getAttribute('transform') || ''
+  const t = /translate\(\s*([-+.\deE]+)[\s,]+([-+.\deE]+)\s*\)/i.exec(tr)
+  if (!t) return null
+  const s = /scale\(\s*([-+.\deE]+)/i.exec(tr)
+  return { x: Number(t[1]), y: Number(t[2]), size: Math.abs(Number(s?.[1] || 0.1)) * 100 }
+}
+
+function svgViewBox(doc) {
+  const vb = String(doc.documentElement.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number)
+  return vb.length === 4 && vb.every(Number.isFinite) ? { x: vb[0], y: vb[1], w: vb[2], h: vb[3] } : null
+}
+
+// Localiza o título "de dentro" da figura: o suptitle (texto na raiz da figura,
+// acima dos eixos) ou, em uma figura de um único eixo, o título desse eixo.
+function findTitleTarget(doc) {
+  const fig = doc.querySelector('g[id^="figure_"]')
+  if (!fig) return null
+  const axes = [...doc.querySelectorAll('g[id^="axes_"]')]
+  const boxes = axes.map((ax) => axesBox(doc, ax))
+  const topAxes = boxes.length ? Math.min(...boxes.filter(Boolean).map((b) => b.y0)) : Infinity
+  const figTexts = [...fig.children]
+    .filter((g) => g.tagName === 'g' && /^text_/.test(g.id || ''))
+    .map((g) => ({ g, a: textAnchor(g) }))
+    .filter(({ a }) => a && a.y < topAxes)
+    .sort((p, q) => p.a.y - q.a.y)
+  const vb = svgViewBox(doc)
+  if (figTexts.length) {
+    const { g, a } = figTexts[0]
+    return { id: g.id, y: a.y, size: a.size, center: vb ? vb.x + vb.w / 2 : a.x, width: vb ? vb.w : 0 }
+  }
+  const ax = axes.length === 1 ? axes[0] : null
+  const box = boxes.length === 1 ? boxes[0] : null
+  if (!ax || !box) return null
+  const axTexts = [...ax.children]
+    .filter((g) => g.tagName === 'g' && /^text_/.test(g.id || ''))
+    .map((g) => ({ g, a: textAnchor(g) }))
+    .filter(({ a }) => a && a.y <= box.y0)
+    .sort((p, q) => p.a.y - q.a.y)
+  if (!axTexts.length) return null
+  const { g, a } = axTexts[0]
+  return { id: g.id, y: a.y, size: a.size, center: (box.x0 + box.x1) / 2, width: box.x1 - box.x0 }
+}
+
+// Troca o título em glifos por um <text> com o texto digitado, no mesmo lugar.
+function applyTitleToDoc(doc) {
+  if (!titleTarget) return
+  const title = String(props.figure.title || '').trim().replace(/\s*\n+\s*/g, ' ')
+  if (!title) return
+  const old = doc.getElementById(titleTarget.id)
+  if (!old || !old.parentNode) return
+  const maxW = Math.max(40, titleTarget.width * 0.96)
+  const overlayFont = clamp(Number(props.figure.fontSize) || 16, FONT_MIN, FONT_MAX)
+  let size = (titleTarget.size || 12) * (overlayFont / 16)
+  const measurer = getMeasureCtx()
+  measurer.font = fontSpecAt(size * RASTER_SCALE)
+  const width = measurer.measureText(title).width / RASTER_SCALE
+  if (width > maxW) size = Math.max(4, size * (maxW / width))
+  const el = doc.createElementNS(SVG_NS, 'text')
+  el.setAttribute('x', String(titleTarget.center))
+  el.setAttribute('y', String(titleTarget.y))
+  el.setAttribute('text-anchor', 'middle')
+  el.setAttribute('font-family', fontFamily())
+  el.setAttribute('font-size', String(size))
+  el.setAttribute('fill', style.textColor || '#000000')
+  el.textContent = title
+  // Mantém os <defs> do grupo: outros textos do SVG referenciam esses glifos
+  // por id. Removemos apenas os elementos que desenham o título antigo.
+  for (const child of [...old.children]) {
+    if (child.tagName === 'defs') continue
+    if (child.tagName === 'g') {
+      for (const leaf of [...child.children]) {
+        if (leaf.tagName !== 'defs') leaf.remove()
+      }
+      if (!child.children.length) child.remove()
+    } else {
+      child.remove()
+    }
+  }
+  old.appendChild(el)
+}
+
 function tickPositions(ax, kind) {
   const values = []
   const groups = ax.querySelectorAll(kind === 'x' ? 'g[id^="xtick_"]' : 'g[id^="ytick_"]')
@@ -405,6 +505,9 @@ function applyStyleToDoc(doc) {
   if (style.textColor) {
     for (const g of doc.querySelectorAll('g[id^="text_"]')) g.setAttribute('fill', style.textColor)
   }
+
+  // 4b) título digitado substitui o suptitle/título original no mesmo lugar
+  applyTitleToDoc(doc)
 
   // 5) bordas (spines) e marcas dos eixos
   const spineW = Number(style.spineWidth)
@@ -685,6 +788,7 @@ onMounted(() => {
     if (doc) {
       svgTemplate = doc
       hasSvg.value = true
+      titleTarget = findTitleTarget(doc)
       palette.value = collectPalette(doc)
       if (!style.gridTouched && hasOriginalGrid(doc)) {
         style.grid.show = true

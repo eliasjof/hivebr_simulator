@@ -230,7 +230,7 @@ export default {
   "figures.style": "Chart style",
   "figures.text_color": "Text color",
   "figures.title": "Title",
-  "figures.title_ph": "Title shown above the figure",
+  "figures.title_ph": "Plot title (blank keeps the original)",
   "figures.window_title": "Figure {n}",
   "figures.x_label": "X axis",
   "figures.x_label_ph": "X axis label",
