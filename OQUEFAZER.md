@@ -1283,6 +1283,13 @@ Status: **concluída e validada** nesta rodada.
 - Na aba Figuras, a legenda agora é editável conforme o gráfico do aluno e pode
   ser posicionada abaixo, acima, à esquerda ou à direita da figura. O texto e a
   posição entram na prévia e nos downloads PNG/SVG/PDF.
+- O campo **Título** passou a substituir o título que o matplotlib já desenhou
+  (`fig.suptitle` em figuras com subplots ou o título do único eixo), na mesma
+  posição e tamanho, em vez de acrescentar um segundo título acima da imagem.
+  Com o campo vazio o título original é mantido; o tamanho configurado escala o
+  texto (16 = tamanho original) e títulos longos são reduzidos para caber. Os
+  `<defs>` de glifos do grupo original são preservados, para não quebrar a
+  legenda e outros textos do SVG.
 - Soluções e gabaritos em `professor/transformacoes/` (`transformacao_2d_resolvido.py`,
   `transformacao_3d_resolvido.py`, `lidar_remap_resolvido.py`,
   `relatorio_final_nivel_5.md` e `README.md`), fora de `web/templates` e do build.
@@ -1290,7 +1297,11 @@ Status: **concluída e validada** nesta rodada.
 Validação: `npm run test:i18n` 6/6, `npm run test:examples` 4/4,
 `node --test tests/learning/learning.test.mjs` 26/26 (currículo, XP e relatórios
 com sete níveis), os três scripts resolvidos executados localmente com
-`MPLBACKEND=Agg` e `npm run build` concluído.
+`MPLBACKEND=Agg` e `npm run build` concluído. Em navegador headless (Edge,
+`web/dist` com COOP/COEP): figura 1×2 com `fig.suptitle` e figura de um eixo com
+`ax.set_title` tiveram o título trocado no lugar (mesmas dimensões de canvas,
+pixels diferentes), o título original voltou ao limpar o campo e a legenda
+continuou íntegra após a troca.
 
 ## Riscos e cuidados
 

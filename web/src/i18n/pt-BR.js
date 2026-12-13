@@ -230,7 +230,7 @@ export default {
   "figures.style": "Estilo do gráfico",
   "figures.text_color": "Cor do texto",
   "figures.title": "Título",
-  "figures.title_ph": "Título exibido acima da figura",
+  "figures.title_ph": "Título do gráfico (vazio mantém o original)",
   "figures.window_title": "Figura {n}",
   "figures.x_label": "Eixo X",
   "figures.x_label_ph": "Rótulo do eixo X",
