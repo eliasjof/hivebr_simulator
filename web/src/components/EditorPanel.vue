@@ -313,7 +313,7 @@ const pyKeys = [
       <button class="btn sm" @click="leaveTeacherMode">{{ t('editor.teacher_lock') }}</button>
     </div>
     <div v-else-if="clipboardLocked" class="banner clipboard-lock" role="note">
-      <Icon name="lock" :size="14" /><span>{{ t('editor.clipboard_locked') }}</span>
+      <Icon name="lock" :size="14" /><span>{{ t('editor.clipboard_locked') }} {{ t('editor.devtools_locked') }}</span>
     </div>
     <div v-if="store.error" class="banner err" role="alert">
       <Icon name="alert" :size="14" />

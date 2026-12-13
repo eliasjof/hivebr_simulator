@@ -15,6 +15,7 @@ import { chromium } from 'playwright-core'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const WEB = path.resolve(here, '..', '..')
 const dist = path.join(WEB, 'dist')
+const PROFESSOR = path.resolve(WEB, '..', 'professor', 'transformacoes')
 const SHOTS = process.env.E2E_SHOTS || path.join(os.tmpdir(), 'hivebr-e2e-learning')
 const CHROMIUM = process.env.CHROMIUM
   || (process.platform === 'win32' ? 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' : '/usr/bin/chromium-browser')
@@ -112,6 +113,26 @@ async function clipboardGuard() {
   })
 }
 
+// Best-effort devtools lock: F12, the browser shortcuts and the page context
+// menu must be cancelled while a student activity is active.
+async function devtoolsGuard() {
+  return page.evaluate(() => {
+    const key = (init) => {
+      const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const context = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    document.body.dispatchEvent(context)
+    return {
+      f12: key({ key: 'F12', code: 'F12' }),
+      inspect: key({ key: 'I', ctrlKey: true, shiftKey: true }),
+      source: key({ key: 'u', ctrlKey: true }),
+      context: context.defaultPrevented,
+    }
+  })
+}
+
 function replaceAll(source, from, to, label) {
   if (!source.includes(from)) throw new Error(`${label}: expected block not found in the template`)
   return source.split(from).join(to)
@@ -122,8 +143,21 @@ function solvedUrdf() {
   return fs.readFileSync(path.join(WEB, 'python', 'hivebr_web', 'models', 'scara_cell.urdf'), 'utf8')
 }
 
+// Templates are stored with LF in the repository, but a Windows checkout with
+// core.autocrlf=true brings them back as CRLF. Normalize before matching the
+// exact code blocks below so the test behaves the same on every platform.
+function readLf(file) {
+  return fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+}
+
 function solved(name) {
-  const source = fs.readFileSync(path.join(WEB, 'templates', name), 'utf8')
+  const source = readLf(path.join(WEB, 'templates', name))
+  const resolved = {
+    'transformacao_2d.py': 'transformacao_2d_resolvido.py',
+    'transformacao_3d.py': 'transformacao_3d_resolvido.py',
+    'lidar_remap.py': 'lidar_remap_resolvido.py',
+  }[name]
+  if (resolved) return readLf(path.join(PROFESSOR, resolved))
   if (name === 'scara_dh.py') {
     return replaceAll(
       source,
@@ -299,10 +333,13 @@ const CASES = [
   { id: 'holonomico-vxvy', level: 2, template: 'cinematica_holonomica.py', badge: 'holonomico', xp: 60 },
   { id: 'chegar-alvo-orientacao', level: 3, template: 'ir_para_pose.py', badge: 'orientacao', xp: 80 },
   { id: 'grid-astar', level: 4, template: 'grid_astar.py', badge: 'astar', xp: 110 },
-  { id: 'scara-dh', level: 5, template: 'scara_dh.py', badge: 'dh', xp: 100 },
-  { id: 'scara-esteira', level: 5, template: 'scara_esteira.py', badge: 'scara', xp: 130, urdf: true },
-  { id: 'linha-bangbang', level: 6, template: 'linha_bangbang.py', badge: 'bangbang', xp: 60 },
-  { id: 'linha-chegada', level: 6, template: 'linha_chegada.py', badge: 'piloto-de-linha', xp: 100 },
+  { id: 'transformacao-2d', level: 5, template: 'transformacao_2d.py', badge: 'transformacao2d', xp: 100 },
+  { id: 'transformacao-3d', level: 5, template: 'transformacao_3d.py', badge: 'homogenea3d', xp: 120 },
+  { id: 'lidar-remap', level: 5, template: 'lidar_remap.py', badge: 'mapeador', xp: 140 },
+  { id: 'scara-dh', level: 6, template: 'scara_dh.py', badge: 'dh', xp: 100 },
+  { id: 'scara-esteira', level: 6, template: 'scara_esteira.py', badge: 'scara', xp: 130, urdf: true },
+  { id: 'linha-bangbang', level: 7, template: 'linha_bangbang.py', badge: 'bangbang', xp: 60 },
+  { id: 'linha-chegada', level: 7, template: 'linha_chegada.py', badge: 'piloto-de-linha', xp: 100 },
 ]
 await boot()
 await page.locator('select.speed').selectOption('4')
@@ -325,6 +362,15 @@ for (const item of CASES) {
         'blocking the copy did not warn the student',
       )
       check(await page.locator('.banner.clipboard-lock').isVisible(), 'the clipboard lock banner is missing')
+      const devtools = await devtoolsGuard()
+      check(
+        devtools && devtools.f12 && devtools.inspect && devtools.source && devtools.context,
+        `devtools shortcuts are not blocked in the activity: ${JSON.stringify(devtools)}`,
+      )
+      check(
+        (await page.locator('.toast').filter({ hasText: 'Atalhos de desenvolvedor' }).count()) >= 1,
+        'blocking devtools did not warn the student',
+      )
     }
     // The activity must load the right, still-unsolved template. CodeMirror
     // virtualizes long files, so check the active tab name and the file on disk
@@ -441,8 +487,8 @@ await test('student profile is local, readable and kept when progress is reset',
 
 await test('final report fails the rubric, then passes after the student writes it', async () => {
   await openLearning()
-  // The level selector shows one final project at a time; walk all six levels.
-  for (let level = 1; level <= 6; level++) {
+  // The level selector shows one final project at a time; walk all seven levels.
+  for (let level = 1; level <= 7; level++) {
     await selectLevel(level)
     check(await learningModal.locator('.final').count() === 1, `level ${level} should show exactly one final project`)
   }
@@ -677,7 +723,7 @@ await test('teacher mode sets a keyword, imports a bundle and exports the class 
   check((await rows.count()) === 1, 'the student bundle was not imported into the roster')
   const rowText = (await rows.first().innerText()).replace(/\s+/g, ' ')
   check(rowText.includes('Ana Silva') && rowText.includes('Turma A'), `roster row is wrong: ${rowText}`)
-  check(rowText.includes('Incompleto') && rowText.includes('1/6'), `roster row should show the partial report count: ${rowText}`)
+  check(rowText.includes('Incompleto') && rowText.includes('1/7'), `roster row should show the partial report count: ${rowText}`)
   // The import must not touch the local student progress.
   check((await progress()).xp === beforeXp, 'teacher import changed the local progress')
 
@@ -691,7 +737,7 @@ await test('teacher mode sets a keyword, imports a bundle and exports the class 
   check(csv.startsWith('\ufeff'), 'the class sheet must start with a UTF-8 BOM')
   check(csv.includes('Identificador;Aluno;Turma;XP'), `CSV header is not localized: ${csv.slice(0, 120)}`)
   check(csv.includes('Ana Silva') && csv.includes('HB-'), 'CSV lost the student row')
-  check(csv.includes(';1/6;'), 'CSV should count the completed level reports')
+  check(csv.includes(';1/7;'), 'CSV should count the completed level reports')
   await page.screenshot({ path: path.join(SHOTS, 'teacher.png') })
 })
 
@@ -755,36 +801,36 @@ await test('each level submits its own report without overwriting the previous o
   check(after.activities?.['relatorio-final']?.done === true, 'the level 4 report was overwritten')
 })
 
-await test('level 6 line-follower project is submitted through the report', async () => {
+await test('level 7 line-follower project is submitted through the report', async () => {
   await openLearning()
-  await selectLevel(6)
-  const final6 = learningModal.locator('.final[data-activity-id="projeto-final-6"]')
-  check(await final6.count() === 1, 'level 6 final project section is missing')
-  check(await final6.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'level 6 submit must start disabled')
+  await selectLevel(7)
+  const final7 = learningModal.locator('.final[data-activity-id="projeto-final-7"]')
+  check(await final7.count() === 1, 'level 7 final project section is missing')
+  check(await final7.getByRole('button', { name: 'Submeter para avaliação' }).isDisabled(), 'level 7 submit must start disabled')
 
-  await final6.getByRole('button', { name: /Gerar relatório/ }).click()
+  await final7.getByRole('button', { name: /Gerar relatório/ }).click()
   await learningModal.waitFor({ state: 'detached' })
   const editor = page.locator('textarea.md-editor')
   await editor.waitFor()
   const skeleton = await editor.inputValue()
-  check(skeleton.includes('Nível 6'), `level 6 report title is wrong: ${skeleton.slice(0, 80)}`)
+  check(skeleton.includes('Nível 7'), `level 7 report title is wrong: ${skeleton.slice(0, 80)}`)
   const prose = 'Este projeto compara as estratégias de controle do seguidor de linha e os resultados obtidos. '.repeat(30)
   await editor.fill(skeleton.split('TODO: escreva aqui.').join(prose))
   await sleep(300)
 
   await openLearning()
-  await selectLevel(6)
-  const okChecks = learningModal.locator('.final[data-activity-id="projeto-final-6"] .rubric li.ok')
-  check(await okChecks.count() === 4, `level 6 rubric not satisfied: ${await okChecks.count()}/4`)
+  await selectLevel(7)
+  const okChecks = learningModal.locator('.final[data-activity-id="projeto-final-7"] .rubric li.ok')
+  check(await okChecks.count() === 4, `level 7 rubric not satisfied: ${await okChecks.count()}/4`)
   const before = await progress()
-  await learningModal.locator('.final[data-activity-id="projeto-final-6"]')
+  await learningModal.locator('.final[data-activity-id="projeto-final-7"]')
     .getByRole('button', { name: 'Submeter para avaliação' }).click()
   await learningModal.waitFor({ state: 'detached' })
   await sleep(300)
   const after = await progress()
-  check(after.activities?.['projeto-final-6']?.done === true, 'level 6 final project was not completed')
-  check(after.badges?.includes('projeto6'), 'level 6 project badge was not awarded')
-  check(after.xp === before.xp + 220, `level 6 project XP missing: ${before.xp} -> ${after.xp}`)
+  check(after.activities?.['projeto-final-7']?.done === true, 'level 7 final project was not completed')
+  check(after.badges?.includes('projeto7'), 'level 7 project badge was not awarded')
+  check(after.xp === before.xp + 220, `level 7 project XP missing: ${before.xp} -> ${after.xp}`)
 })
 
 // ------------------------------------------------------------------ summary

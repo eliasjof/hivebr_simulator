@@ -34,6 +34,8 @@ import {
   addCapture, b64ToBlob, download,
 } from './state/store.js'
 import { t, fmtMax, fmtInt } from './i18n/index.js'
+import { learning } from './learning/progress.js'
+import { teacherSession } from './learning/teacher.js'
 
 const cv = ref(null)
 const D2R = Math.PI / 180
@@ -139,7 +141,37 @@ function isTyping(el) {
   return el && (el.closest?.('input, textarea, select, [contenteditable="true"], .cm-editor'))
 }
 let spaceHeld = false, spaceUsed = false
+
+// Best-effort devtools lock while a learning activity is active. F12 and the
+// browser shortcuts are blocked, but this is a classroom deterrent: the local
+// page cannot stop a student from opening devtools another way.
+function devtoolsLocked() {
+  return !!learning.activeId && !teacherSession.unlocked
+}
+function devtoolsShortcut(e) {
+  const key = String(e.key || '').toLowerCase()
+  if (e.key === 'F12' || e.code === 'F12') return true
+  const mod = e.ctrlKey || e.metaKey
+  if (!mod) return false
+  if (e.shiftKey && ['i', 'j', 'c', 'k', 'e', 'm'].includes(key)) return true
+  if (e.altKey && ['i', 'j', 'c'].includes(key)) return true
+  return key === 'u'
+}
+function onContextMenuAny(e) {
+  if (!devtoolsLocked()) return
+  // O editor e o canvas já têm menus próprios e nunca abrem o menu nativo.
+  if (e.target?.closest?.('.cm-editor, .sim-canvas, .ctx')) return
+  e.preventDefault()
+  e.stopPropagation()
+  toast(t('editor.devtools_context'), 'warn')
+}
 function onKeyDown(e) {
+  if (devtoolsLocked() && devtoolsShortcut(e)) {
+    e.preventDefault()
+    e.stopPropagation()
+    toast(t('editor.devtools_blocked'), 'warn')
+    return
+  }
   const mod = e.ctrlKey || e.metaKey
   if (mod && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (store.run.state === 'idle') runCode(); return }
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); e.stopPropagation(); saveNow(); toast(t('toast.saved')); return }
@@ -225,6 +257,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('pointerdown', onPointerDownAny, true)
+  window.addEventListener('contextmenu', onContextMenuAny, true)
   window.addEventListener('resize', onResize)
   onResize()
   zoomTimer = setInterval(() => {
@@ -237,6 +270,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown, true)
   window.removeEventListener('keyup', onKeyUp)
   window.removeEventListener('pointerdown', onPointerDownAny, true)
+  window.removeEventListener('contextmenu', onContextMenuAny, true)
   window.removeEventListener('resize', onResize)
   clearInterval(zoomTimer)
   videoRecorder?.dispose()
