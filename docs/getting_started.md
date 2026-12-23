@@ -84,7 +84,7 @@ Once the window is open:
 - **Right click** adds an obstacle (a radius dialog appears).
 - **Middle drag** (or `Shift` + right drag) pans the view.
 - **Mouse wheel** zooms.
-- **Start / Pause** toggles the simulation, **Reset** restores initial poses.
+- **Iniciar / Pausar** toggles the simulation, **Reiniciar** restores initial poses.
 
 Full list in [User Interface](user_interface.md).
 

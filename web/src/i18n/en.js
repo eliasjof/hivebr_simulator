@@ -271,6 +271,7 @@ export default {
   "file.open_tip": "Open a script or helper file (Ctrl+O)",
   "file.save_browser": "Save in the browser",
   "help.about": "About…",
+  "help.documentation": "Full simulator documentation",
   "help.api": "API summary",
   "help.api_agent_a": "Base class of a robot: implement ",
   "help.api_agent_b": " to return velocity commands.",

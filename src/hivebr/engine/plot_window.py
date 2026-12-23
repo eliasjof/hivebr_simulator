@@ -28,6 +28,7 @@ from __future__ import annotations
 import os
 
 import numpy as np
+from .ui.i18n import translate
 
 from .data_logger import _ROBOT_CMD_FIELDS, MultiRobotLog
 
@@ -296,7 +297,7 @@ def _legend(ax, right_ax=None):
     ax.legend(handles, labels, fontsize=7, ncol=ncol, loc="best", framealpha=0.7)
 
 
-def draw_panel(ax, entries, overlay, robot_colors):
+def draw_panel(ax, entries, overlay, robot_colors, language="en"):
     """Draw one panel, optionally overlaying several B-bots.
 
     ``entries`` is a list of ``(robot_index, panel)``. Curves flagged with
@@ -316,8 +317,8 @@ def draw_panel(ax, entries, overlay, robot_colors):
     for index, panel in entries:
         color = robot_colors.get(index, "C0")
         for curve in panel.get("curves", []):
-            # label = f"B{index} {curve['label']}" if overlay else curve["label"]
-            label = f"B{index}" if overlay else curve["label"]
+            # label = f"B{index} {curve['label']}" if overlay else translate(language, curve["label"])
+            label = f"B{index}" if overlay else translate(language, curve["label"])
             if curve.get("axis") == "right":
                 if right_ax is None:
                     right_ax = ax.twinx()
@@ -329,7 +330,9 @@ def draw_panel(ax, entries, overlay, robot_colors):
                         linewidth=curve.get("lw", 1.5),
                         alpha=curve.get("alpha", 0.9), label=label)
         for point in panel.get("points", []):
-            label = f"B{index} {point['label']}" if overlay else point["label"]
+            label = translate(language, point["label"])
+            if overlay:
+                label = f"B{index} {label}"
             marker = point.get("marker", "o")
             common = dict(s=point.get("size", 30), marker=marker,
                           linewidths=1.2, label=label)
@@ -339,12 +342,12 @@ def draw_panel(ax, entries, overlay, robot_colors):
             else:
                 ax.scatter(point["x"], point["y"], color=color, **common)
 
-    title = ref.get("title", "")
+    title = translate(language, ref.get("title", ""))
     if not overlay and len(entries) == 1:
         # title = f"B-bot{entries[0][0]} - {title}"
         title = f"B-bot{entries[0][0]}"
     ax.set_xlabel(ref.get("xlabel", ""))
-    ax.set_ylabel(ref.get("ylabel", ""))
+    ax.set_ylabel(ref.get("ylabel", "").replace("error (", translate(language, "error") + " (", 1))
     ax.set_title(title, fontsize=10)
     if ref.get("kind") == "xy":
         ax.set_aspect("equal", adjustable="datalim")
@@ -371,7 +374,8 @@ def _robot_panels(builder, log):
 class InteractivePlotWindow:
     """Tkinter window with controls and an embedded Matplotlib figure."""
 
-    def __init__(self, multi_log: MultiRobotLog, title: str = "HiveBr - Plot"):
+    def __init__(self, multi_log: MultiRobotLog, title: str = "HiveBr - Plot", language="en"):
+        self.language = language
         import tkinter as tk
         from matplotlib.figure import Figure
         from matplotlib.backends.backend_tkagg import (
@@ -398,7 +402,7 @@ class InteractivePlotWindow:
         self.figure = Figure(figsize=(9, 6), dpi=100)
 
         self.root = tk.Tk()
-        self.root.title(title)
+        self.root.title(self.tr(title))
         self.root.geometry("1280x820")
 
         self._build_controls()
@@ -410,6 +414,9 @@ class InteractivePlotWindow:
         self.root.mainloop()
 
     # ── UI construction ────────────────────────────────────────
+
+    def tr(self, text):
+        return translate(self.language, text)
 
     def _build_controls(self):
         tk = self._tk
@@ -425,7 +432,7 @@ class InteractivePlotWindow:
         self.right_frame = right
 
         # B-bots
-        tk.Label(left, text="B-bots in the hive",
+        tk.Label(left, text=self.tr("B-bots in the hive"),
                  font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         self.robot_list = tk.Listbox(left, selectmode=tk.EXTENDED,
                                      exportselection=False, height=6)
@@ -438,47 +445,47 @@ class InteractivePlotWindow:
 
         robot_buttons = tk.Frame(left)
         robot_buttons.pack(fill="x", pady=(0, 10))
-        tk.Button(robot_buttons, text="All",
+        tk.Button(robot_buttons, text=self.tr("All"),
                   command=self._select_all_robots).pack(side="left")
-        tk.Button(robot_buttons, text="None",
+        tk.Button(robot_buttons, text=self.tr("None"),
                   command=self._clear_robots).pack(side="left", padx=6)
 
         # Signals
-        tk.Label(left, text="Signals",
+        tk.Label(left, text=self.tr("Signals"),
                  font=("TkDefaultFont", 10, "bold")).pack(anchor="w")
         self.signal_vars = {}
         for sig_id, label, _ in SIGNALS:
             var = tk.BooleanVar(value=(sig_id == "trajectory"))
             self.signal_vars[sig_id] = var
-            tk.Checkbutton(left, text=label, variable=var,
+            tk.Checkbutton(left, text=self.tr(label), variable=var,
                            anchor="w", justify="left").pack(fill="x")
 
         # Grid
-        grid = tk.LabelFrame(left, text="Subplot grid", padx=6, pady=6)
+        grid = tk.LabelFrame(left, text=self.tr("Subplot grid"), padx=6, pady=6)
         grid.pack(fill="x", pady=10)
         self.rows_var = tk.IntVar(value=2)
         self.cols_var = tk.IntVar(value=2)
-        tk.Label(grid, text="Rows:").grid(row=0, column=0, sticky="w")
+        tk.Label(grid, text=self.tr("Rows:")).grid(row=0, column=0, sticky="w")
         tk.Spinbox(grid, from_=1, to=8, width=4,
                    textvariable=self.rows_var).grid(row=0, column=1)
-        tk.Label(grid, text="Columns:").grid(row=1, column=0, sticky="w")
+        tk.Label(grid, text=self.tr("Columns:")).grid(row=1, column=0, sticky="w")
         tk.Spinbox(grid, from_=1, to=8, width=4,
                    textvariable=self.cols_var).grid(row=1, column=1)
 
         # Mode
         self.overlay_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(left, text="Overlay B-bots in the same subplot",
+        tk.Checkbutton(left, text=self.tr("Overlay B-bots in the same subplot"),
                        variable=self.overlay_var, wraplength=260,
                        justify="left", anchor="w").pack(fill="x", pady=(0, 10))
 
         # Actions
-        tk.Button(left, text="Update", command=self._replot)\
+        tk.Button(left, text=self.tr("Update"), command=self._replot)\
             .pack(fill="x", pady=2)
-        tk.Button(left, text="Reset view", command=self._replot)\
+        tk.Button(left, text=self.tr("Reset view"), command=self._replot)\
             .pack(fill="x", pady=2)
-        tk.Button(left, text="Save plot", command=self._save_plot)\
+        tk.Button(left, text=self.tr("Save plot"), command=self._save_plot)\
             .pack(fill="x", pady=2)
-        tk.Button(left, text="Close", command=self.root.destroy)\
+        tk.Button(left, text=self.tr("Close"), command=self.root.destroy)\
             .pack(fill="x", pady=2)
 
         self.status = tk.Label(left, text="", fg="#555", wraplength=270,
@@ -571,10 +578,10 @@ class InteractivePlotWindow:
         signal_ids = self._selected_signals()
 
         if not robot_indices or not signal_ids:
-            self.figure.text(0.5, 0.5, "Select B-bot(s) and signal(s)",
+            self.figure.text(0.5, 0.5, self.tr("Select B-bot(s) and signal(s)"),
                              ha="center", va="center", fontsize=12, color="gray")
             self.canvas.draw_idle()
-            self.status.config(text="Nothing selected.")
+            self.status.config(text=self.tr("Nothing selected."))
             return
 
         rows = max(1, int(self.rows_var.get()))
@@ -588,14 +595,15 @@ class InteractivePlotWindow:
         for position in range(cells):
             ax = self.figure.add_subplot(rows, cols, position + 1)
             if position < len(shown):
-                draw_panel(ax, shown[position], overlay, self.robot_colors)
+                draw_panel(ax, shown[position], overlay, self.robot_colors, self.language)
             else:
                 ax.axis("off")
 
         self.figure.tight_layout()
         self.canvas.draw_idle()
         self.status.config(
-            text=f"{len(shown)} of {len(items)} plot(s) shown - grid {rows}x{cols}"
+            text=self.tr("{shown} of {total} plot(s) shown - grid {rows}x{cols}").format(
+                shown=len(shown), total=len(items), rows=rows, cols=cols)
         )
 
     # ── saving ─────────────────────────────────────────────────
@@ -606,7 +614,7 @@ class InteractivePlotWindow:
         plots_dir = os.path.abspath("./plots")
         os.makedirs(plots_dir, exist_ok=True)
         path = filedialog.asksaveasfilename(
-            title="Save plot",
+            title=self.tr("Save plot"),
             initialdir=plots_dir,
             initialfile="plot.png",
             defaultextension=".png",
@@ -615,14 +623,14 @@ class InteractivePlotWindow:
         if not path:
             return
         self.figure.savefig(path, dpi=150, bbox_inches="tight")
-        self.status.config(text=f"Saved: {path}")
+        self.status.config(text=f"{self.tr('Saved')}: {path}")
         print(f"[PlotWindow] Figure saved to '{path}'")
 
 
 def show_interactive_plot(multi_log: MultiRobotLog,
-                          title: str = "HiveBr - Interactive Plot"):
+                          title: str = "HiveBr - Interactive Plot", language="en"):
     """Open the interactive plot window (blocks until it is closed)."""
     if multi_log is None or not multi_log:
         print("[PlotWindow] No data to plot.")
         return
-    InteractivePlotWindow(multi_log, title=title).show()
+    InteractivePlotWindow(multi_log, title=title, language=language).show()

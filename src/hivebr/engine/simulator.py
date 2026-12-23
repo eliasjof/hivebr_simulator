@@ -133,7 +133,7 @@ DEFAULT_CONFIG = {
     },
     "colors": {
         "background": [30, 30, 30], "grid": [50, 50, 50],
-        "panel": [20, 20, 20], "robot": [30, 144, 255],
+        "panel": [17, 24, 39], "robot": [30, 144, 255],
         "obstacle": [40, 120, 40], "waypoint": [255, 140, 0],
         "goal": [57, 255, 20], "path": [30, 144, 255],
         "lidar": [0, 255, 255], "red": [220, 50, 50],
@@ -179,7 +179,7 @@ DEFAULT_CONFIG = {
 THEMES = {
     "dark": {
         "background": [30, 30, 30], "grid": [50, 50, 50],
-        "panel": [20, 20, 20], "robot": [30, 144, 255],
+        "panel": [17, 24, 39], "robot": [30, 144, 255],
         "obstacle": [40, 120, 40], "waypoint": [180, 150, 0],
         "goal": [57, 255, 20], "path": [30, 144, 255],
         "lidar": [0, 255, 255], "red": [220, 50, 50],
@@ -195,7 +195,7 @@ THEMES = {
     },
     "light": {
         "background": [240, 240, 240], "grid": [220, 220, 220],
-        "panel": [20, 20, 20], "robot": [30, 144, 255],
+        "panel": [17, 24, 39], "robot": [30, 144, 255],
         "obstacle": [0, 100, 0], "waypoint": [180, 150, 0],
         "goal": [57, 255, 20], "path": [30, 144, 255],
         "lidar": [0, 150, 150], "red": [200, 0, 0],
@@ -633,10 +633,26 @@ class Simulator:
             self.gui.close_obstacle_radius_window()
             return
 
+        if self.gui.handle_panel_button(event.ui_element):
+            if self.map_file_dialog:
+                self.map_file_dialog.set_display_title(self.gui.tr("Load map"))
+            if self.resolution_window:
+                self.resolution_window.set_display_title(self.gui.tr("Resolution (m/pixel)"))
+            return
+
         e = self.gui.elements
 
         if "start" in e and event.ui_element == e["start"]:
             self.running_simulation = not self.running_simulation
+
+        elif "step" in e and event.ui_element == e["step"]:
+            if not self.running_simulation and not (self.track_editor and self.track_editor.active):
+                self.running_simulation = True
+                try:
+                    self.update_simulation()
+                    self.logger.draw_callback(self, self.screen)
+                finally:
+                    self.running_simulation = False
 
         elif "reset" in e and event.ui_element == e["reset"]:
             self.running_simulation = False
@@ -672,7 +688,7 @@ class Simulator:
             self.map_file_dialog = pygame_gui.windows.UIFileDialog(
                 rect=pygame.Rect(160, 50, 600, 500),
                 manager=self.manager,
-                window_title="Load Map",
+                window_title=self.gui.tr("Load map"),
                 allow_existing_files_only=True,
                 allowed_suffixes={".png", ".jpg", ".jpeg"}
             )
@@ -715,7 +731,7 @@ class Simulator:
                 self.camera.center_on_origin_with_margin()
         
         elif "plot_log" in e and event.ui_element == e["plot_log"]:
-            self.logger.plot()
+            self.gui.plot_log(self.logger)
 
         elif "reset_logger" in e and event.ui_element == e["reset_logger"]:
             self.logger.reset()
@@ -864,7 +880,7 @@ class Simulator:
         self.resolution_window = pygame_gui.elements.UIWindow(
             rect=pygame.Rect((200, 200), (250, 150)),
             manager=self.manager,
-            window_display_title="Resolução (m/pixel)"
+            window_display_title=self.gui.tr("Resolution (m/pixel)")
         )
 
         self.resolution_entry = pygame_gui.elements.UITextEntryLine(
@@ -1366,31 +1382,32 @@ class Simulator:
         # Desenha o mapa do mundo
         if self.grid_map is not None:
             # Desenhamos o mapa (se grid_map existir, ele substitui o grid padrão)
-            self.world.draw_grid(self.screen, self.camera)
+            if self.gui.layers["grid"]:
+                self.world.draw_grid(self.screen, self.camera)
             self.grid_map.draw(self.screen, self.camera, draw_inflated=False)
             if self.world.show_inflation:
                 self.grid_map.draw(self.screen, self.camera, draw_inflated=True)
             
         else:
             self.world.draw_line_map(self.screen, self.camera)
-            self.world.draw_grid(self.screen, self.camera)
+            if self.gui.layers["grid"]:
+                self.world.draw_grid(self.screen, self.camera)
 
         if self.track_editor is not None and self.track_editor.active:
             self.track_editor.draw(self.screen, self.camera)
             
         self.world.draw_origin(self.screen, self.camera)
         self.world.draw_axes(self.screen, self.camera)
-        pygame.draw.rect(self.screen, tuple(c["panel"]), (self.panel_x, 0, self.panel_width, self.height))
-        pygame.draw.line(self.screen, tuple(c["white"]), (self.world_view_width, 0), (self.world_view_width, self.height), 2)
-
         self._draw_robot_links()
 
-        for index, robot in enumerate(self.robots):
-            robot.draw_path(self.screen, self.camera)
+        if self.gui.layers["paths"]:
+            for robot in self.robots:
+                robot.draw_path(self.screen, self.camera)
         self.world.draw_obstacles(self.screen, self.camera)
         self.world.draw_recharge_places(self.screen, self.camera)
-        for manager in self.waypoint_managers:
-            manager.draw(self.screen, self.camera)
+        if self.gui.layers["waypoints"]:
+            for manager in self.waypoint_managers:
+                manager.draw(self.screen, self.camera)
         lidar_robots = self.lidar_obstacle_robots()
         for index, robot in enumerate(self.robots):
             # Reusa as leituras já calculadas em update_simulation: a
@@ -1403,22 +1420,25 @@ class Simulator:
             if self.collisions[index]:
                 self._draw_explosion(robot)
 
-        self.gui.update_info(
-            self.robots,
-            self.waypoint_managers,
-            self.world,
-            fps,
-            self.running_simulation,
-            self.lidar,
-            self.camera,
-            selected=self.selected_robot_index,
-            collisions=self.collisions,
-            config=self.config,
-        )
+        if self.gui.layers["hud"]:
+            self.gui.update_info(
+                self.robots,
+                self.waypoint_managers,
+                self.world,
+                fps,
+                self.running_simulation,
+                self.lidar,
+                self.camera,
+                selected=self.selected_robot_index,
+                collisions=self.collisions,
+                config=self.config,
+            )
+        self.gui.draw_panel(self.running_simulation, self.sim_time, self.lidar,
+                            self.track_editor is not None and self.track_editor.active)
         self.manager.draw_ui(self.screen)
 
         if self.track_editor is not None and self.track_editor.active:
-            self.track_editor.draw_cursor_hint(self.screen)
+            self.track_editor.draw_cursor_hint(self.screen, self.gui.language)
 
         
         # ==================================================

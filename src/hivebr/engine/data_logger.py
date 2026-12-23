@@ -627,9 +627,9 @@ class DataLogger:
 
     # ── plot ───────────────────────────────────────────────────
 
-    def plot(self):
+    def plot(self, language="en"):
         if not self._has_data():
             print("[DataLogger] Nenhum dado para plotar.")
             return
         from .plot_window import show_interactive_plot
-        show_interactive_plot(self.result())
+        show_interactive_plot(self.result(), language=language)

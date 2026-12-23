@@ -1,5 +1,7 @@
 from __future__ import annotations
 import math
+import textwrap
+from .i18n import translate
 import pygame
 import pygame_gui
 from hivebr.engine.geometry import distance_between
@@ -13,9 +15,29 @@ class GUI:
         self.screen = screen
         self.layout = layout
         self.elements = {}
-        self.buttons_bottom_y = 0
+        language = str(layout["config"].get("gui", {}).get("language", "pt")).lower()
+        self.language = "en" if language.split("-")[0].split("_")[0] == "en" else "pt"
+        self.manager.set_locale(self.language)
+        self.tab = "scene"
+        self.layers = {"grid": True, "paths": True, "waypoints": True, "hud": True}
+        self.heading = pygame.font.SysFont("segoeui", 17, bold=True)
+        self.small = pygame.font.SysFont("segoeui", 14)
+        self.manager.get_theme().load_theme({
+            "#control": {
+                "colours": {
+                    "normal_bg": "#1f2937", "hovered_bg": "#334155",
+                    "active_bg": "#1d4ed8", "selected_bg": "#2563eb",
+                    "normal_border": "#374151", "hovered_border": "#60a5fa",
+                    "selected_border": "#3b82f6", "normal_text": "#f1f5f9",
+                    "selected_text": "#ffffff", "hovered_text": "#ffffff",
+                },
+                "misc": {"shape": "rounded_rectangle", "shape_corner_radius": "6",
+                         "border_width": "1", "shadow_width": "0"},
+            },
+        })
         self.create_buttons()
         self.create_sliders()
+        self.select_tab(self.tab)
         self.orientation_window = None
         self.orientation_entry = None
         # self.create_info_labels()
@@ -44,44 +66,147 @@ class GUI:
         self.elements.clear()
         self.create_buttons()
         self.create_sliders()
+        self.select_tab(self.tab)
         self.create_info_labels()
 
-    def create_buttons(self):
-        x = self.panel_x + 35
-        y = 12
-        w, h, gap = 230, 30, 31
-        
-        all_buttons = [
-            ("start", "Start / Pause"),
-            ("reset", "Reset"),
-            ("clear_path", "Clear Path"),
-            ("clear_waypoints", "Clear Waypoints"),
-            ("clear_obstacles", "Clear Obstacles"),            
-            ("load_map", "Load Map"),
-            ("draw_track", "Draw Track"),
-            ("apply_track", "Apply Track"),
-            ("clear_track", "Clear Track"),
-            ("save_track", "Save Track"),
-            ("toggle_lidar", "Toggle LiDAR"),
-            ("toggle_noise", "Toggle Noise"),
-            ("toggle_times", "Toggle Times"),
-            ("toggle_theme", "Toggle Theme"),
-            ("save_config", "Save Config"),
-            ("center_camera", "Center Camera"),
-            ("plot_log", "Plot Log"),
-            ("export_log", "Export Log"),
-            ("reset_logger", "Reset Logger")
-        ]
-        
-        # Lê a configuração de quais botões mostrar
-        gui_config = self.layout.get("config", {}).get("gui", {})
-        enabled_buttons = set(gui_config.get("buttons", [key for key, _ in all_buttons]))
-        
-        buttons = [(key, text) for key, text in all_buttons if key in enabled_buttons]
+    def tr(self, text):
+        return translate(self.language, text)
 
-        for i, (key, text) in enumerate(buttons):
-            self.elements[key] = pygame_gui.elements.UIButton(pygame.Rect(x, y + i*gap, w, h), text, self.manager)
-        self.buttons_bottom_y = y + len(buttons) * gap
+    def set_language(self, language):
+        if language not in ("pt", "en"):
+            raise ValueError("Expected pt or en")
+        self.language = language
+        self.layout["config"].setdefault("gui", {})["language"] = language
+        self.manager.set_locale(language)
+        for key, text in self.labels.items():
+            self.elements[key].set_text(self.tr(text))
+        self.select_tab(self.tab)
+        for code in ("pt", "en"):
+            button = self.elements["lang_" + code]
+            button.select() if code == language else button.unselect()
+        if self.orientation_window:
+            self.orientation_window.set_display_title(self.tr("Waypoint Orientation"))
+        if self.obstacle_radius_window:
+            self.obstacle_radius_window.set_display_title(self.tr("New obstacle"))
+            self.radius_label.set_text(self.tr("Obstacle radius:"))
+            self.obstacle_radius_cancel.set_text(self.tr("Cancel"))
+
+    def create_buttons(self):
+        self.labels = {}
+        cfg = self.layout["config"].get("gui", {})
+        enabled = cfg.get("buttons")
+        self.pages = {"scene": [], "layers": [], "params": []}
+        self.sections = []
+        x = self.panel_x + 12
+        width = self.layout["panel_width"] - 24
+
+        def row(items, y, page=None, weights=None):
+            weights = weights or [1] * len(items)
+            left = x
+            for i, (key, text) in enumerate(items):
+                right = x + round((width + 6) * sum(weights[:i+1]) / sum(weights)) - 6
+                self.labels[key] = text
+                self.elements[key] = pygame_gui.elements.UIButton(
+                    pygame.Rect(left, y, right - left, 34), self.tr(text), self.manager,
+                    object_id="#control")
+                if page:
+                    self.pages[page].append(key)
+                left = right + 6
+
+        def group(page, heading, items, y):
+            items = [(k, v) for k, v in items if enabled is None or k in enabled or k in self.layers]
+            if not items:
+                return y
+            self.sections.append((page, heading, y))
+            y += 25
+            for i in range(0, len(items), 2):
+                row(items[i:i+2], y, page)
+                y += 40
+            return y + 10
+
+        row([("lang_pt", "Português"), ("lang_en", "English"), ("help", "Help")],
+            self.height - 70, weights=[5, 4, 4])
+        self.elements["lang_" + self.language].select()
+        controls = [("start", "Start"), ("step", "Step"), ("reset", "Reset")]
+        if enabled is not None and "start" in enabled:
+            enabled = set(enabled) | {"step"}
+        row([(k, v) for k, v in controls if enabled is None or k in enabled], 50)
+        row([("tab_scene", "Scene"), ("tab_layers", "Layers"),
+             ("tab_params", "Parameters")], 98, weights=[3, 4, 5])
+        y = group("scene", "ENVIRONMENT", [
+            ("load_map", "Load map"), ("center_camera", "Center camera"),
+            ("clear_path", "Clear paths"), ("clear_waypoints", "Clear waypoints"),
+            ("clear_obstacles", "Clear obstacles")], 148)
+        y = group("scene", "TRACK", [
+            ("draw_track", "Draw"), ("apply_track", "Apply"),
+            ("clear_track", "Clear track"), ("save_track", "Save track")], y)
+        group("scene", "DATA", [
+            ("plot_log", "Plots"), ("export_log", "Export"),
+            ("reset_logger", "Clear log"), ("save_config", "Save settings")], y)
+        y = group("layers", "DISPLAY", [
+            ("grid", "Grid"), ("paths", "Paths"), ("waypoints", "Waypoints"),
+            ("toggle_lidar", "LiDAR"), ("toggle_times", "Times"),
+            ("hud", "Telemetry")], 148)
+        group("layers", "APPEARANCE", [("toggle_theme", "Toggle theme")], y)
+        self.slider_y = group("params", "SIMULATION", [("toggle_noise", "Noise")], 148)
+
+    def select_tab(self, page):
+        self.tab = page
+        for name, keys in self.pages.items():
+            tab = self.elements["tab_" + name]
+            tab.select() if name == page else tab.unselect()
+            for key in keys:
+                widget = self.elements[key]
+                widget.show() if name == page else widget.hide()
+
+    def handle_panel_button(self, button):
+        if button is self.elements["help"]:
+            import webbrowser
+            webbrowser.open_new_tab("https://eliasjof.github.io/hivebr_simulator/")
+            return True
+        for code in ("pt", "en"):
+            if button is self.elements["lang_" + code]:
+                self.set_language(code)
+                return True
+        for page in self.pages:
+            if button is self.elements["tab_" + page]:
+                self.select_tab(page)
+                return True
+        for key in self.layers:
+            if button is self.elements[key]:
+                self.layers[key] = not self.layers[key]
+                return True
+        return False
+
+    def draw_panel(self, running, sim_time, lidar, editing):
+        x = self.panel_x
+        cfg = self.layout["config"]
+        pygame.draw.rect(self.screen, cfg["colors"]["panel"], (x, 0, self.layout["panel_width"], self.height))
+        pygame.draw.line(self.screen, "#374151", (x, 0), (x, self.height))
+        self.screen.blit(self.heading.render("HiveBR", True, "#f8fafc"), (x + 12, 12))
+        status = self.tr("Running" if running else "Paused")
+        color = "#6ee7b7" if running else "#fcd34d"
+        text = self.small.render(f"{status}   {sim_time:.1f} s", True, color)
+        self.screen.blit(text, (x + self.layout["panel_width"] - text.get_width() - 12, 15))
+        for page, heading, y in self.sections:
+            if page == self.tab:
+                self.screen.blit(self.small.render(self.tr(heading), True, "#94a3b8"), (x + 12, y))
+        start = self.elements.get("start")
+        label = self.tr("Pause" if running else "Start")
+        if start and start.text != label:
+            start.set_text(label)
+        step = self.elements.get("step")
+        if step and step.is_enabled == (running or editing):
+            step.disable() if running or editing else step.enable()
+        credit = self.small.render(self.tr("Developed by Elias J R Freitas"), True, "#94a3b8")
+        self.screen.blit(credit, (x + 12, self.height - 28))
+        states = dict(self.layers, toggle_lidar=lidar.visible, draw_track=editing,
+                      toggle_times=cfg.get("show_times", True),
+                      toggle_noise=cfg.get("noise", {}).get("enabled", False))
+        for key, active in states.items():
+            button = self.elements.get(key)
+            if button and button.is_selected != active:
+                button.select() if active else button.unselect()
 
     def draw_hud(self,        running,        robot,        rtype,        motion,        waypoints,        dist,        fps,        world,        camera    ):
         text = (
@@ -91,7 +216,7 @@ class GUI:
             f", y={robot.y:.2f}"
             f" | θ={math.degrees(robot.theta):.1f}°"
             f" | {motion}"
-            f" | WP={waypoints.status_text()}"
+            f" | WP={self.tr(waypoints.status_text())}"
             f" | d={dist}"
             f" | FPS={fps:.0f}"
             f" | Obs={len(world.obstacles)}"
@@ -131,32 +256,35 @@ class GUI:
         )
 
     def add_slider(self, key, label, y, start, value_range):
-        x = self.panel_x + 35
-        w = 230
-        self.elements[f"{key}_label"] = pygame_gui.elements.UILabel(pygame.Rect(x, y, 170, 22), label, self.manager)
-        self.elements[f"{key}_value"] = pygame_gui.elements.UILabel(pygame.Rect(x+170, y, 60, 22), f"{start:.2f}", self.manager)
-        self.elements[key] = pygame_gui.elements.UIHorizontalSlider(pygame.Rect(x, y+22, w, 18), start, value_range, self.manager)
+        x = self.panel_x + 12
+        w = self.layout["panel_width"] - 24
+        self.labels[f"{key}_label"] = label
+        self.elements[f"{key}_label"] = pygame_gui.elements.UILabel(pygame.Rect(x, y, w-65, 22), self.tr(label), self.manager)
+        self.elements[f"{key}_value"] = pygame_gui.elements.UILabel(pygame.Rect(x+w-65, y, 65, 22), f"{start:.2f}", self.manager)
+        self.elements[key] = pygame_gui.elements.UIHorizontalSlider(pygame.Rect(x, y+24, w, 20), start, value_range, self.manager)
+        self.pages["params"].extend([key, f"{key}_label", f"{key}_value"])
 
     def create_sliders(self):
         cfg = self.layout["config"]
         gui_config = cfg.get("gui", {})
         enabled_sliders = set(gui_config.get("sliders", ["max_speed", "max_omega", "max_steer", "grid_size", "noise_sigma"]))
         
-        start_y = self.buttons_bottom_y + 2
-        spacing = 44
+        start_y = self.slider_y
+        spacing = 57
         
         slider_defs = [
-            ("max_speed", "Max Speed", cfg["robot"].get("max_speed", 2.0), (0.2, 8.0)),
-            ("max_omega", "Max Omega", cfg["robot"].get("max_omega", 2.0), (0.1, 6.0)),
-            ("max_steer", "Max Steering", cfg["robot"].get("max_steer", 0.6), (0.1, 1.2)),
-            ("grid_size", "Grid Size", cfg["world"].get("grid_size", 1.0), (0.1, 5.0)),
-            ("noise_sigma", "Noise Sigma", cfg.get("noise", {}).get("sigma_v", 0.0), (0.0, 1.0)),
-            ("servo_max_speed", "Max Servo Speed", cfg["robot"].get("servo_max_speed", 6.28), (0.5, 30.0)),
+            ("max_speed", "Max speed", cfg["robot"].get("max_speed", 2.0), (0.2, 8.0)),
+            ("max_omega", "Max angular speed", cfg["robot"].get("max_omega", 2.0), (0.1, 6.0)),
+            ("max_steer", "Max steering", cfg["robot"].get("max_steer", 0.6), (0.1, 1.2)),
+            ("grid_size", "Grid size", cfg["world"].get("grid_size", 1.0), (0.1, 5.0)),
+            ("noise_sigma", "Noise (sigma)", cfg.get("noise", {}).get("sigma_v", 0.0), (0.0, 1.0)),
+            ("servo_max_speed", "Max servo speed", cfg["robot"].get("servo_max_speed", 6.28), (0.5, 30.0)),
         ]
         
-        for i, (key, label, start, value_range) in enumerate(slider_defs):
+        for key, label, start, value_range in slider_defs:
             if key in enabled_sliders:
-                self.add_slider(key, label, start_y + i*spacing, start, value_range)
+                self.add_slider(key, label, start_y, start, value_range)
+                start_y += spacing
 
     def create_info_labels(self):
         x = self.panel_x + 20
@@ -220,7 +348,7 @@ class GUI:
         self.orientation_window = pygame_gui.elements.UIWindow(
             rect=pygame.Rect((200, 200), (260, 120)),
             manager=self.manager,
-            window_display_title="Waypoint Orientation"
+            window_display_title=self.tr("Waypoint Orientation")
         )
 
         self.orientation_entry = pygame_gui.elements.UITextEntryLine(
@@ -246,12 +374,12 @@ class GUI:
         self.obstacle_radius_window = pygame_gui.elements.UIWindow(
             rect=window_rect,
             manager=self.manager,
-            window_display_title="Novo Obstáculo"
+            window_display_title=self.tr("New obstacle")
         )
 
-        pygame_gui.elements.UILabel(
+        self.radius_label = pygame_gui.elements.UILabel(
             relative_rect=pygame.Rect(20, 35, 260, 30),
-            text="Raio do obstáculo:",
+            text=self.tr("Obstacle radius:"),
             manager=self.manager,
             container=self.obstacle_radius_window
         )
@@ -273,7 +401,7 @@ class GUI:
 
         self.obstacle_radius_cancel = pygame_gui.elements.UIButton(
             relative_rect=pygame.Rect(165, 115, 100, 35),
-            text="Cancelar",
+            text=self.tr("Cancel"),
             manager=self.manager,
             container=self.obstacle_radius_window
         )
@@ -282,7 +410,7 @@ class GUI:
         logger.reset()
 
     def plot_log(self, logger: DataLogger):
-        logger.plot()
+        logger.plot(language=self.language)
     
     
 
@@ -295,14 +423,14 @@ class GUI:
         root.withdraw()
 
         filename = filedialog.asksaveasfilename(
-            title="Salvar Log",
+            title=self.tr("Save log"),
             initialdir=str(logs_dir),
             initialfile="run.pkl",
             defaultextension=".pkl",
             filetypes=[
-                ("Pickle files", "*.pkl"),
-                ("CSV files", "*.csv"),
-                ("Todos os arquivos", "*.*")
+                (self.tr("Pickle files"), "*.pkl"),
+                (self.tr("CSV files"), "*.csv"),
+                (self.tr("All files"), "*.*")
             ]
         )
 
@@ -339,8 +467,7 @@ class GUI:
     def _robot_color(robot):
         return tuple(getattr(robot, "colors", {}).get("robot", (255, 255, 255)))
 
-    @staticmethod
-    def _time_suffix(robot, show_times):
+    def _time_suffix(self, robot, show_times):
         """Coluna de tempo por robô (line follower), opcional via flag."""
         if not show_times:
             return ""
@@ -348,8 +475,8 @@ class GUI:
         if not state.get("line_follower"):
             return ""
         if state.get("finished"):
-            return f" | t={state.get('finish_time', 0.0):6.2f}s LAP={state.get('lap_count', 0)} (FIM)"
-        return f" | t={state.get('time', 0.0):6.2f}s LAP={state.get('lap_count', 0)}"
+            return f" | t={state.get('finish_time', 0.0):6.2f}s {self.tr('LAP')}={state.get('lap_count', 0)} ({self.tr('END')})"
+        return f" | t={state.get('time', 0.0):6.2f}s {self.tr('LAP')}={state.get('lap_count', 0)}"
 
     def update_info(self, robots, waypoint_managers, world, fps, running, lidar, camera, selected=0, collisions=None, config=None):
         collisions = collisions if collisions is not None else [False] * len(robots)
@@ -358,7 +485,7 @@ class GUI:
         waypoints = waypoint_managers[selected]
 
         goal = waypoints.get_current_waypoint()
-        dist = "None" if goal is None else f"{distance_between(robot.position, goal[:2]):6.2f}"
+        dist = self.tr("None") if goal is None else f"{distance_between(robot.position, goal[:2]):6.2f}"
         state = robot.state()
         rtype = state.get("type", "robot")
         if rtype == "holonomic":
@@ -376,20 +503,20 @@ class GUI:
         noise = config.get("noise", {})
         noise_on = bool(noise.get("enabled", False))
         noise_text = (
-            f"  [NOISE ON  sigma={noise.get('sigma_v', 0.0):6.3f}]"
+            f"  [{self.tr('NOISE ON')}  sigma={noise.get('sigma_v', 0.0):6.3f}]"
             if noise_on else ""
         )
 
         rows = [(
-            f"{'RUN' if running else 'PAUSE'} | fleet={len(robots)} | selected=B-Bot{selected} "
+            f"{self.tr('RUN' if running else 'PAUSE')} | {self.tr('fleet')}={len(robots)} | {self.tr('selected')}=B-Bot{selected} "
             f"| FPS={fps:.0f} | Obs={len(world.obstacles)} | Zoom={camera.zoom:6.2f}"
             f"{noise_text}",
             (255, 165, 0) if noise_on else (255, 255, 255),
         )]
         rows.append((
             f"B-Bot{selected} ({rtype}) x={robot.x:.2f}, y={robot.y:.2f} θ={math.degrees(robot.theta):.1f}° "
-            f"| {motion} | WP={waypoints.status_text()} | d={dist}"
-            + ("  [COLLISION]" if collisions[selected] else "")
+            f"| {motion} | WP={self.tr(waypoints.status_text())} | d={dist}"
+            + (f"  [{self.tr('COLLISION')}]" if collisions[selected] else "")
             + self._time_suffix(robot, show_times),
             self._robot_color(robot),
         ))
@@ -400,12 +527,12 @@ class GUI:
             last_txt = f"{last:.2f}s" if last is not None else "--"
             avg_txt = f"{avg:.2f}s" if avg is not None else "--"
             if state.get("finished"):
-                timing = f"FIM em {state['finish_time']:.2f}s"
+                timing = f"{self.tr('Finished in')} {state['finish_time']:.2f}s"
             else:
-                timing = f"volta atual {state.get('current_lap', 0.0):.2f}s"
+                timing = f"{self.tr('current lap')} {state.get('current_lap', 0.0):.2f}s"
             rows.append((
-                f"  Line: voltas={state.get('lap_count', 0)} | última={last_txt} "
-                f"| média={avg_txt} | {timing}",
+                f"  {self.tr('Laps')}={state.get('lap_count', 0)} | {self.tr('last')}={last_txt} "
+                f"| {self.tr('average')}={avg_txt} | {timing}",
                 (255, 220, 120),
             ))
 
@@ -414,59 +541,22 @@ class GUI:
                 continue
             rows.append((
                 f"{'*' if collisions[index] else ' '} B-Bot{index} x={other.x:6.2f}, y={other.y:6.2f} "
-                f"θ={math.degrees(other.theta):6.1f}° WP={waypoint_managers[index].status_text()}"
+                f"θ={math.degrees(other.theta):6.1f}° WP={self.tr(waypoint_managers[index].status_text())}"
                 + self._time_suffix(other, show_times),
                 self._robot_color(other),
             ))
 
         padding = 8
         line_height = self.font.get_linesize()
+        columns = max(1, (self.panel_x - 2 * padding - 10) // self.font.size("M")[0])
+        rows = [(line, color) for text, color in rows for line in textwrap.wrap(text, columns)]
         max_width = max(self.font.size(row[0])[0] for row in rows)
         bg_rect = pygame.Rect(5, 5, max_width + 2 * padding, line_height * len(rows) + 2 * padding)
 
         overlay = pygame.Surface((bg_rect.width, bg_rect.height), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 180))
+        pygame.draw.rect(overlay, (15, 23, 42, 220), overlay.get_rect(), border_radius=8)
         self.screen.blit(overlay, (bg_rect.x, bg_rect.y))
 
         for row, (text, color) in enumerate(rows):
             surface = self.font.render(text, True, color)
             self.screen.blit(surface, (5 + padding, 5 + padding + row * line_height))
-
-        # --- Assinatura do Desenvolvedor (Canto Inferior Direito) ---
-        credit_text = "Developed by Elias J R Freitas"
-        
-        # 1. Cria uma fonte nova e menor (tamanho 16, por exemplo)
-        # O 'None' usa a fonte padrão do Pygame.
-        assinatura_font = pygame.font.Font(None, 14) 
-        
-        # 2. Usa essa NOVA fonte para renderizar o texto
-        credit_surface = assinatura_font.render(
-            credit_text,
-            True,
-            (200, 200, 200) 
-        )
-        
-        screen_w, screen_h = self.screen.get_size()
-        margin = 5
-
-        # Calcula a posição X e Y para ancorar no canto inferior direito
-        credit_x = screen_w - credit_surface.get_width() - margin
-        credit_y = screen_h - credit_surface.get_height() - margin
-
-        # Criação do fundo translúcido para a assinatura (mesmo estilo do info)
-        credit_bg_rect = pygame.Rect(
-            credit_x - padding,
-            credit_y - padding,
-            credit_surface.get_width() + 2 * padding,
-            credit_surface.get_height() + 2 * padding
-        )
-
-        credit_overlay = pygame.Surface(
-            (credit_bg_rect.width, credit_bg_rect.height),
-            pygame.SRCALPHA
-        )
-        credit_overlay.fill((0, 0, 0, 150)) # Fundo ligeiramente mais transparente (150 de alpha)
-
-        # Desenha o fundo e depois o texto
-        self.screen.blit(credit_overlay, (credit_bg_rect.x, credit_bg_rect.y))
-        self.screen.blit(credit_surface, (credit_x, credit_y))

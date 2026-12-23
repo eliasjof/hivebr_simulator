@@ -293,7 +293,7 @@ def _px(width):
         return 1
 
 
-def _show_log_plot(multi_log, title=None):
+def _show_log_plot(multi_log, title=None, language=None):
     """Replaces the Tk plot window: sends the log to the UI instead."""
     if multi_log is None or not multi_log:
         print("[PlotWindow] No data to plot.")

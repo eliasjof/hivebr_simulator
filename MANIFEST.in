@@ -3,6 +3,7 @@ include README.md
 include RELEASING.md
 include requirements-docs.txt
 recursive-include docs *.md
+include docs/assets/desktop-panel.png
 recursive-include examples *.py
 recursive-include config *.yaml *.png
 global-exclude __pycache__ *.pyc *.pyo

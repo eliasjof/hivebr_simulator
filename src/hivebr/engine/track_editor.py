@@ -141,10 +141,11 @@ class TrackEditor:
         scaled = pygame.transform.scale(self.canvas, (width_px, height_px))
         screen.blit(scaled, (sx, sy))
 
-    def draw_cursor_hint(self, screen: pygame.Surface):
+    def draw_cursor_hint(self, screen: pygame.Surface, language="pt"):
+        from .ui.i18n import translate
         font = pygame.font.SysFont("consolas", 18)
         text = font.render(
-            "DRAW TRACK: arraste com o botao esquerdo | botao 'Apply Track' para seguir",
+            translate(language, "Drag with the left button, then click Apply"),
             True,
             (255, 220, 120),
         )

@@ -57,8 +57,9 @@ def test_run_state_commands():
 def test_waypoint_commands():
     with env() as e:
         sim = make_sim(e)
+        sim.set_using_orientation(True)
         cmd(sim, cmd="add_waypoint", robot=1, x=3, y=4, theta=1.5)
-        cmd(sim, cmd="add_waypoint", robot=1, x=5, y=6)             # define_orientation=true in default.yaml
+        cmd(sim, cmd="add_waypoint", robot=1, x=5, y=6)
         check([list(w) for w in sim.waypoint_managers[1].waypoints] == [[3, 4, 1.5], [5, 6, 0.0]])
         cmd(sim, cmd="add_waypoint", x=1, y=1)                       # selected robot (0)
         check(len(sim.waypoint_managers[0].waypoints) == 1)
@@ -356,7 +357,8 @@ def test_files_and_log_commands():
         check(any(n.get("code") == "config_reset" for n in e.host.notices()), e.host.notices())
         posts = e.host.of("client_config")
         check([p["reset"] for p in posts] == [False, True], "client_config is posted for update and reset")
-        check(abs(sim.robots[0].max_speed - 3.0) < 1e-9, "reset_config restores the default parameters")
+        expected_speed = yaml.safe_load(original)["robot"]["max_speed"]
+        check(abs(sim.robots[0].max_speed - expected_speed) < 1e-9, "reset_config restores the default parameters")
         check(sim.config["noise"]["enabled"] is False, "reset_config restores the noise toggle")
         cmd(sim, cmd="export_log", format="csv")
         csv = [f for f in e.host.of("file") if f["name"] == "hivebr_log.csv"][-1]

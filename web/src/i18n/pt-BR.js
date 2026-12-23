@@ -271,6 +271,7 @@ export default {
   "file.open_tip": "Abrir script ou arquivo auxiliar (Ctrl+O)",
   "file.save_browser": "Salvar no navegador",
   "help.about": "Sobre…",
+  "help.documentation": "Documentação completa do simulador",
   "help.api": "API em resumo",
   "help.api_agent_a": "Classe base de um robô: implemente ",
   "help.api_agent_b": " para devolver comandos de velocidade.",

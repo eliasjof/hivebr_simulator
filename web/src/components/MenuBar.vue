@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import Logo from './Logo.vue'
+import { documentationUrl } from '../utils/documentation.js'
 import StudentChip from './StudentChip.vue'
 import Icon from './Icon.vue'
 import {
@@ -95,6 +96,7 @@ const menus = computed(() => [
   ] },
   { id: 'help', label: t('menu.help'), items: [
     { label: t('help.guide'), key: '?', run: () => { store.modals.help = true } },
+    { label: t('help.documentation'), run: () => window.open(documentationUrl, '_blank', 'noopener,noreferrer') },
     { label: t('help.about'), run: () => { store.modals.about = true } },
     { label: t('toolbar.demo'), run: runDemo },
     { sep: true },

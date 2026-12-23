@@ -1,5 +1,6 @@
 <script setup>
 import Modal from './Modal.vue'
+import { documentationUrl } from '../utils/documentation.js'
 import { store, runDemo } from '../state/store.js'
 import { t } from '../i18n/index.js'
 
@@ -24,6 +25,7 @@ const keyLabel = (k) => (k.startsWith('key.') || k.startsWith('help.') ? t(k) : 
         <li>{{ t('help.q4_a') }}<b>{{ t('dock.console') }}</b>{{ t('help.q4_b') }}<b>{{ t('dock.telemetry') }}</b>{{ t('help.q4_c') }}<b>{{ t('win.plots') }}</b>{{ t('help.q4_d') }}</li>
       </ol>
       <button class="btn sm" @click="store.modals.help = false; runDemo()">{{ t('help.see_demo') }}</button>
+      <a class="btn sm" :href="documentationUrl" target="_blank" rel="noopener noreferrer">{{ t('help.documentation') }}</a>
     </section>
     <section>
       <h3>{{ t('help.api') }}</h3>

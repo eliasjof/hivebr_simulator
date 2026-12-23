@@ -144,35 +144,35 @@ theme: dark                  # "dark" | "light"
 | | `robot_safety_margin` | Extra separation added to `r_i + r_j`. |
 | | `comm_radius` | Visibility radius for decentralized neighbors. |
 | | `show_robot_links` | Draw communication links between neighbors. |
-| `show_times` | | Show per-B-bot timing in the HUD (toggled by **Toggle Times**). |
+| `show_times` | | Show per-B-bot timing in the HUD (toggled by **Tempos**). |
 | `theme` | | `dark` or `light` palette. |
 | `gui` | `buttons` | List of sidebar buttons to show (see below). |
 | | `sliders` | List of sidebar sliders to show (see below). |
 
 ### GUI Buttons (optional)
 
-Control which buttons appear in the right sidebar. Default shows all.
+Control which buttons appear in the right sidebar. The four basic visibility controls are always available. Enabling `start` also shows **Passo** for single stepping.
 
 | Key | Button | Description |
 |-----|--------|-------------|
-| `start` | Start / Pause | Toggle simulation |
-| `reset` | Reset | Reset robot poses |
-| `clear_path` | Clear Path | Erase drawn path |
-| `clear_waypoints` | Clear Waypoints | Remove all waypoints |
-| `clear_obstacles` | Clear Obstacles | Remove all obstacles |
-| `load_map` | Load Map | Open file dialog for map image |
-| `draw_track` | Draw Track | Enable track drawing mode |
-| `apply_track` | Apply Track | Save drawn track |
-| `clear_track` | Clear Track | Erase drawn track |
-| `toggle_lidar` | Toggle LiDAR | Enable/disable LiDAR |
-| `toggle_noise` | Toggle Noise | Enable/disable actuation noise |
-| `toggle_times` | Toggle Times | Show/hide per-robot timing |
-| `toggle_theme` | Toggle Theme | Switch dark/light |
-| `save_config` | Save Config | Save current config to YAML |
-| `center_camera` | Center Camera | Reset camera view |
-| `plot_log` | Plot Log | Plot data logger |
-| `export_log` | Export Log | Save log to file |
-| `reset_logger` | Reset Logger | Clear logger data |
+| `start` | Iniciar / Pausar | Toggle simulation |
+| `reset` | Reiniciar | Reset robot poses |
+| `clear_path` | Limpar trajetos | Erase drawn path |
+| `clear_waypoints` | Limpar destinos | Remove all waypoints |
+| `clear_obstacles` | Limpar obstáculos | Remove all obstacles |
+| `load_map` | Abrir mapa | Open file dialog for map image |
+| `draw_track` | Desenhar | Enable track drawing mode |
+| `apply_track` | Aplicar | Save drawn track |
+| `clear_track` | Limpar pista | Erase drawn track |
+| `toggle_lidar` | LiDAR | Show/hide LiDAR rays without interrupting readings |
+| `toggle_noise` | Ruído | Enable/disable actuation noise |
+| `toggle_times` | Tempos | Show/hide per-robot timing |
+| `toggle_theme` | Alternar tema | Switch dark/light |
+| `save_config` | Salvar ajustes | Save current config to YAML |
+| `center_camera` | Centralizar | Reset camera view |
+| `plot_log` | Gráficos | Plot data logger |
+| `export_log` | Exportar | Save log to file |
+| `reset_logger` | Limpar registros | Clear logger data |
 
 Example:
 ```yaml
@@ -193,12 +193,12 @@ Control which parameter sliders appear in the right sidebar. Default shows commo
 
 | Key | Slider | Config Path | Range | Applies To |
 |-----|--------|-------------|-------|------------|
-| `max_speed` | Max Speed | `robot.max_speed` | 0.2 – 8.0 | All except line_follower |
-| `max_omega` | Max Omega | `robot.max_omega` | 0.1 – 6.0 | All except line_follower |
-| `max_steer` | Max Steering | `robot.max_steer` | 0.1 – 1.2 | Ackermann |
-| `grid_size` | Grid Size | `world.grid_size` | 0.1 – 5.0 | All |
-| `noise_sigma` | Noise Sigma | `noise.sigma_v`, `noise.sigma_omega` | 0.0 – 1.0 | All |
-| `servo_max_speed` | Max Servo Speed | `robot.servo_max_speed` | 0.5 – 30.0 | **Hexagonal Holonomic** |
+| `max_speed` | Velocidade máxima | `robot.max_speed` | 0.2 – 8.0 | All except line_follower |
+| `max_omega` | Vel. angular máxima | `robot.max_omega` | 0.1 – 6.0 | All except line_follower |
+| `max_steer` | Esterço máximo | `robot.max_steer` | 0.1 – 1.2 | Ackermann |
+| `grid_size` | Passo da grade | `world.grid_size` | 0.1 – 5.0 | All |
+| `noise_sigma` | Ruído (sigma) | `noise.sigma_v`, `noise.sigma_omega` | 0.0 – 1.0 | All |
+| `servo_max_speed` | Vel. máxima do servo | `robot.servo_max_speed` | 0.5 – 30.0 | **Hexagonal Holonomic** |
 
 Example:
 ```yaml
