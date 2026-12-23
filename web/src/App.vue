@@ -372,12 +372,12 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
       <!-- painel direito - código -->
       <Splitter v-if="store.layout.rightOpen && !store.narrow && !store.layout.rightMaximized && !store.layout.reportsMaximized" axis="x" v-model:value="store.layout.rightW" invert :min="300" :max="maxSide" :label="t('split.code')" />
       <aside v-if="store.layout.rightOpen" class="side right code" :style="store.narrow || store.layout.rightMaximized ? undefined : { width: effRight + 'px' }"><EditorPanel /></aside>
-      <button v-if="!store.phone && !store.layout.rightOpen && !store.layout.rightMaximized && !(store.narrow && (store.layout.reportsOpen || store.layout.leftOpen))" class="rail right" :aria-label="t('rail.open_code')" :data-tip="t('view.code') + ' (E)'" data-tip-pos="end" @click="railRight"><Icon name="panelR" :size="16" /></button>
+      <button v-if="!store.phone && !store.layout.rightOpen && !store.layout.rightMaximized && !(store.narrow && (store.layout.reportsOpen || store.layout.leftOpen))" class="rail right rail-code" :aria-label="t('rail.open_code')" :data-tip="t('view.code') + ' (E)'" data-tip-pos="end" @click="railRight"><Icon name="panelR" :size="16" /></button>
 
       <!-- painel direito - relatórios -->
       <Splitter v-if="store.layout.reportsOpen && !store.narrow && !store.layout.reportsMaximized && !store.layout.rightMaximized" axis="x" v-model:value="store.layout.reportsW" invert :min="300" :max="maxSide" :label="t('split.reports')" />
       <aside v-if="store.layout.reportsOpen" class="side right reports" :style="store.narrow || store.layout.reportsMaximized ? undefined : { width: effReports + 'px' }"><ReportsPanel /></aside>
-      <button v-if="!store.layout.reportsOpen && !store.layout.reportsMaximized && !(store.narrow && store.layout.rightOpen)" class="rail right" :aria-label="t('report.section')" :data-tip="t('report.section')" data-tip-pos="end" @click="railReports"><Icon name="file" :size="16" /></button>
+      <button v-if="!store.layout.reportsOpen && !store.layout.reportsMaximized && !(store.narrow && store.layout.rightOpen)" class="rail right rail-reports" :aria-label="t('report.section')" :data-tip="t('report.section')" data-tip-pos="end" @click="railReports"><Icon name="file" :size="16" /></button>
     </main>
     <nav v-if="store.phone" class="touchbar" :aria-label="t('touch.aria')">
       <button class="tb-btn tb-run" :class="{ go: store.run.state === 'idle', stop: store.run.state !== 'idle' }"
@@ -423,8 +423,8 @@ const viewFitTip = computed(() => `${t('view.fit')} (F)`)
 .narrow .side.left { left: 0; right: var(--rail-w); } .narrow .side.right { left: var(--rail-w); right: 0; }
 .narrow .rail { z-index: var(--z-panel); }
 .narrow .rail.left { order: -1; }
-.rail.right { order: 1; }
-.rail.right:last-of-type { order: 2; }
+.rail.rail-code { order: 1; }
+.rail.rail-reports { order: 2; }
 .scrim { position: absolute; inset: 0; z-index: calc(var(--z-panel) - 1); background: rgba(15, 23, 42, .38); }
 .center { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 0 10px 10px; }
 .rightMaximized .center { display: none; }

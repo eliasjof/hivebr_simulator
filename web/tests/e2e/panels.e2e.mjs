@@ -96,6 +96,27 @@ await test('closing a maximized code panel restores the navigator and reports', 
   check(await visible('.reports-panel'), 'reports panel did not come back after collapsing the maximized code panel')
 })
 
+await test('reports stays to the right of code in both collapse orders', async () => {
+  const code = page.locator('.rail-code')
+  const reports = page.locator('.rail-reports')
+  const closeReports = page.locator('.reports-panel button[aria-label="Fechar painel"]')
+  const closeCode = page.locator('.side.right.code button[aria-label="Recolher painel de código"]')
+  async function checkOrder() {
+    const a = await code.boundingBox()
+    const b = await reports.boundingBox()
+    check(a && b && a.x + a.width <= b.x + 0.5, 'reports must be right of code')
+  }
+  await closeReports.click()
+  await checkOrder()
+  await reports.click()
+  await code.click()
+  await closeReports.click()
+  await closeCode.click()
+  await checkOrder()
+  await reports.click()
+  await closeReports.waitFor()
+})
+
 await test('widening the window restores the side panels', async () => {
   // Known starting point: navigator and code panel open (reports may also be open).
   await page.keyboard.press('e')

@@ -1635,7 +1635,7 @@ function wire() {
     const legends = (Array.isArray(p.legends) ? p.legends : []).map((leg) => {
       const title = norm(leg?.title)
       const labels = (Array.isArray(leg?.labels) ? leg.labels : []).map(norm)
-      return { title, labels, originalTitle: title, originalLabels: [...labels] }
+      return { title, labels, position: 'original', originalTitle: title, originalLabels: [...labels] }
     }).filter((leg) => leg.title || leg.labels.length)
     store.figures.push({
       png_b64: p.png_b64,

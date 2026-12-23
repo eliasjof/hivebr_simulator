@@ -3,7 +3,7 @@
 // então o matplotlib também envia o SVG da mesma figura: sobre ele aplicamos
 // cores, grade, fundos, espessuras e cores de eixos. Título, legenda e rótulos
 // extras continuam compostos em um canvas usado na prévia e nos downloads.
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick, onMounted } from 'vue'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import { addCapture, insertCaptureIntoReport, download, toast } from '../state/store.js'
@@ -62,7 +62,18 @@ let firstFit = false
 // grupos legend_*): são glifos (paths), não texto editável. Quando o campo é
 // alterado, trocamos os glifos do grupo por um <text> no mesmo lugar.
 let titleTarget = null
-let legendTargets = []
+const legendTargets = shallowRef([])
+const legendPositions = {
+  upper_left: { x: 0, y: 0, label: 'figures.legend_upper_left' },
+  upper_center: { x: 0.5, y: 0, label: 'figures.legend_upper_center' },
+  upper_right: { x: 1, y: 0, label: 'figures.legend_upper_right' },
+  center_left: { x: 0, y: 0.5, label: 'figures.legend_center_left' },
+  center: { x: 0.5, y: 0.5, label: 'figures.legend_center' },
+  center_right: { x: 1, y: 0.5, label: 'figures.legend_center_right' },
+  lower_left: { x: 0, y: 1, label: 'figures.legend_lower_left' },
+  lower_center: { x: 0.5, y: 1, label: 'figures.legend_lower_center' },
+  lower_right: { x: 1, y: 1, label: 'figures.legend_lower_right' },
+}
 let renderSeq = 0
 let renderTimer = null
 let measureCtx = null
@@ -496,17 +507,36 @@ function resolveLegendTargets(doc, metas) {
         maxW: box ? Math.max(24, box.x1 - a.x - 4) : 0,
       }
     })
-    out.push({ title, labels })
+    const group = groups[pick]
+    const ax = group.closest('g[id^="axes_"]')
+    const vb = svgViewBox(doc)
+    const area = (ax && axesBox(doc, ax)) || (vb && {
+      x0: vb.x, y0: vb.y, x1: vb.x + vb.w, y1: vb.y + vb.h,
+    })
+    out.push({ title, labels, id: group.id, box, area })
   })
   return out
 }
 
 function applyLegendsToDoc(doc) {
-  if (!legendTargets.length) return
+  if (!legendTargets.value.length) return
   const metas = Array.isArray(props.figure.legends) ? props.figure.legends : []
   metas.forEach((meta, i) => {
-    const target = legendTargets[i]
+    const target = legendTargets.value[i]
     if (!target || !meta) return
+    const position = legendPositions[meta.position]
+    const { box, area } = target
+    if (position && box && area) {
+      // Sempre partimos do SVG original, sem acumular deslocamentos.
+      const offset = (start, end, lo, hi, fraction) => {
+        const space = end - start - (hi - lo)
+        const pad = Math.min(5, Math.max(0, space / 2))
+        return start + pad + (space - 2 * pad) * fraction - lo
+      }
+      const dx = offset(area.x0, area.x1, box.x0, box.x1, position.x)
+      const dy = offset(area.y0, area.y1, box.y0, box.y1, position.y)
+      doc.getElementById(target.id)?.setAttribute('transform', `translate(${dx} ${dy})`)
+    }
     const origTitle = normText(meta.originalTitle !== undefined ? meta.originalTitle : meta.title)
     const title = normText(meta.title)
     if (target.title && title !== origTitle) replaceTextInDoc(doc, target.title, title)
@@ -902,7 +932,7 @@ onMounted(() => {
       svgTemplate = doc
       hasSvg.value = true
       titleTarget = findTitleTarget(doc)
-      legendTargets = resolveLegendTargets(doc, props.figure.legends || [])
+      legendTargets.value = resolveLegendTargets(doc, props.figure.legends || [])
       palette.value = collectPalette(doc)
       if (!style.gridTouched && hasOriginalGrid(doc)) {
         style.grid.show = true
@@ -954,6 +984,13 @@ watch(() => props.figure.legends, scheduleRender, { deep: true })
         </label>
         <fieldset v-for="(legend, i) in figure.legends" :key="i" class="fv-legend">
           <legend>{{ t('figures.legend') }} {{ figure.legends.length > 1 ? i + 1 : '' }}</legend>
+          <label v-if="legendTargets[i]?.box && legendTargets[i]?.area" class="field">
+            <span class="label">{{ t('figures.legend_position') }}</span>
+            <select v-model="legend.position" class="input">
+              <option value="original">{{ t('figures.legend_original') }}</option>
+              <option v-for="(pos, key) in legendPositions" :key="key" :value="key">{{ t(pos.label) }}</option>
+            </select>
+          </label>
           <label v-if="legend.originalTitle" class="field">
             <span class="label">{{ t('figures.legend_title') }}</span>
             <input v-model="legend.title" class="input" type="text" />
