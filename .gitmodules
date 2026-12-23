@@ -1,3 +1,6 @@
 [submodule "professor"]
 	path = professor
 	url = https://github.com/eliasjof/hivebr_simulator-professor.git
+[submodule "ebook"]
+	path = ebook
+	url = https://github.com/eliasjof/hivebr_simulator-ebook.git
