@@ -6,17 +6,17 @@ window:
   panel_width: 300
   title: HiveBr Simulator
 world:
-  width: 7.5
-  height: 5.0
+  width: 20.0
+  height: 12.0
   grid_size: 0.5
   obstacle_radius: 0.2
   show_origin: true
   show_axes: true
   default_obstacle_radius: 0.2
   obstacles:
-  - - 4.5
-    - 2.5
-    - 0.25
+    - - 4.5
+      - 2.5
+      - 0.25
   resolution: 0.1
 camera:
   initial_zoom: 1.0
@@ -28,14 +28,14 @@ camera:
 robot:
   type: differential
   initial_pose:
-  - 1.5
-  - 2.5
-  - 0.0
-  radius: 0.075
-  length: 0.15
-  width: 0.12
-  wheel_base: 0.1
-  max_speed: 3.0
+    - 2.0
+    - 2.0
+    - 0.0
+  radius: 0.4473
+  length: 0.8
+  width: 0.4
+  wheel_base: 0.5
+  max_speed: 8.0
   max_omega: 4.0
   max_steer: 0.52
   tau_v: 0.2
@@ -43,7 +43,7 @@ robot:
 lidar:
   enabled: false
   num_rays: 101
-  range: 5.0
+  range: 12.0
   fov_deg: 360
 noise:
   enabled: false
@@ -52,8 +52,8 @@ noise:
   limit: 3.0
   seed: null
 waypoints:
-  goal_tolerance: 0.1
-  define_orientation: true
+  goal_tolerance: 0.5
+  define_orientation: false
   show_tolerance_circle: false
   points: []
 controller:
@@ -82,73 +82,73 @@ controller:
   reverse_duration_s: 1.2
 colors:
   background:
-  - 240
-  - 240
-  - 240
+    - 240
+    - 240
+    - 240
   grid:
-  - 220
-  - 220
-  - 220
+    - 220
+    - 220
+    - 220
   panel:
-  - 20
-  - 20
-  - 20
+    - 20
+    - 20
+    - 20
   robot:
-  - 30
-  - 144
-  - 255
+    - 30
+    - 144
+    - 255
   obstacle:
-  - 0
-  - 100
-  - 0
+    - 0
+    - 100
+    - 0
   waypoint:
-  - 180
-  - 150
-  - 0
+    - 180
+    - 150
+    - 0
   goal:
-  - 140
-  - 0
-  - 255
+    - 140
+    - 0
+    - 255
   path:
-  - 30
-  - 144
-  - 255
+    - 30
+    - 144
+    - 255
   lidar:
-  - 0
-  - 150
-  - 150
+    - 0
+    - 150
+    - 150
   red:
-  - 200
-  - 0
-  - 0
+    - 200
+    - 0
+    - 0
   green:
-  - 0
-  - 150
-  - 0
+    - 0
+    - 150
+    - 0
   white:
-  - 0
-  - 0
-  - 0
+    - 0
+    - 0
+    - 0
   black:
-  - 255
-  - 255
-  - 255
+    - 255
+    - 255
+    - 255
   silver:
-  - 192
-  - 192
-  - 186
+    - 192
+    - 192
+    - 186
   occupancy_inflated:
-  - 50
-  - 129
-  - 75
+    - 50
+    - 129
+    - 75
   occupancy_raw:
-  - 40
-  - 120
-  - 40
+    - 40
+    - 120
+    - 40
   occupancy_free:
-  - 230
-  - 230
-  - 230
+    - 230
+    - 230
+    - 230
 obstacles: []
 
 gui:

@@ -678,7 +678,13 @@ class Simulator:
             )
 
         elif "toggle_lidar" in e and event.ui_element == e["toggle_lidar"]:
-            self.lidar.enabled = not self.lidar.enabled
+            # O botão liga/desliga SOMENTE a visualização dos raios: o sensor
+            # continua ativo e os controladores continuam recebendo leituras.
+            self.lidar.visible = not self.lidar.visible
+            self.config.setdefault("lidar", {})["visible"] = self.lidar.visible
+            state = "visivel" if self.lidar.visible else "oculta"
+            print(f"[Simulator] Visualizacao do LiDAR {state} "
+                  f"(sensor sempre ativo).")
 
         elif "toggle_noise" in e and event.ui_element == e["toggle_noise"]:
             noise = self.config.setdefault("noise", {})
@@ -1387,7 +1393,11 @@ class Simulator:
             manager.draw(self.screen, self.camera)
         lidar_robots = self.lidar_obstacle_robots()
         for index, robot in enumerate(self.robots):
-            self.lidar.draw(self.screen, self.camera, robot, self.world, lidar_robots)
+            # Reusa as leituras já calculadas em update_simulation: a
+            # visualização não refaz o ray-casting (antes isso custava um
+            # segundo cast por robô a cada quadro).
+            self.lidar.draw(self.screen, self.camera, robot, self.world,
+                            lidar_robots, self.robot_lidar_readings[index])
         for index, robot in enumerate(self.robots):
             robot.draw(self.screen, self.camera)
             if self.collisions[index]:

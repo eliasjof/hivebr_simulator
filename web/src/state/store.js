@@ -1627,13 +1627,23 @@ function wire() {
     toast(t('toast.file_downloaded', { name: p.name }))
   })
   on('figure', (p) => {
-    // Metadados editáveis no visualizador. O título original do matplotlib já
-    // está desenhado no PNG, então o campo de título começa vazio.
+    // Metadados editáveis no visualizador: o título e as legendas criados no
+    // matplotlib são carregados nos campos; os valores originais ficam
+    // guardados para o visualizador só trocar o que foi alterado.
+    const norm = (v) => String(v ?? '').replace(/\s*\n+\s*/g, ' ').trim()
+    const plotTitle = norm(p.plot_title)
+    const legends = (Array.isArray(p.legends) ? p.legends : []).map((leg) => {
+      const title = norm(leg?.title)
+      const labels = (Array.isArray(leg?.labels) ? leg.labels : []).map(norm)
+      return { title, labels, originalTitle: title, originalLabels: [...labels] }
+    }).filter((leg) => leg.title || leg.labels.length)
     store.figures.push({
       png_b64: p.png_b64,
       svg_b64: p.svg_b64 || '',
       name: String(p.title || '').trim() || t('plots.fig_n', { n: store.figures.length + 1 }),
-      title: '',
+      title: plotTitle,
+      titleOriginal: plotTitle,
+      legends,
       caption: '',
       captionPos: 'bottom',
       xLabel: '',

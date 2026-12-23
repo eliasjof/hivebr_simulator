@@ -295,7 +295,10 @@ print("calls", len(n))
 def test_matplotlib_show_emits_figure_and_user_only_import():
     code = '''
 import matplotlib.pyplot as plt
-plt.plot([1, 2, 3]); plt.title("my plot")
+ax = plt.gca()
+ax.plot([1, 2, 3]); ax.plot([3, 2, 1])
+ax.set_title("my plot")
+ax.legend(["A", "B"], title="Robots")
 plt.show()
 plt.figure(); plt.plot([3, 2, 1]); plt.suptitle("second")
 plt.show()
@@ -306,6 +309,8 @@ print("backend", plt.get_backend())
         check(r["ok"], r)
         figs = e.host.of("figure")
         check([f["title"] for f in figs] == ["my plot", "second"], figs and [f["title"] for f in figs])
+        check([f["plot_title"] for f in figs] == ["my plot", "second"])
+        check(figs[0]["legends"] == [{"title": "Robots", "labels": ["A", "B"]}])
         import base64
         check(base64.b64decode(figs[0]["png_b64"])[:4] == b"\x89PNG" and "agg" in e.stdout.lower(), e.stdout)
         check(b"<svg" in base64.b64decode(figs[0]["svg_b64"]), "SVG da figura ausente")

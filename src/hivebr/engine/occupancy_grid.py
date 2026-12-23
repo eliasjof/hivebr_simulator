@@ -102,9 +102,16 @@ class OccupancyGridMap:
         """
         ix = int(x / self.resolution)
         iy = int(y / self.resolution)
-        # Check bounds
-        ix = np.clip(ix, 0, self.width - 1)
-        iy = np.clip(iy, 0, self.height - 1)
+        # Check bounds (sem np.clip: este metodo e chamado por cada passo do
+        # DDA em todos os raios do LiDAR, entao a chamada numpy pesa).
+        if ix < 0:
+            ix = 0
+        elif ix >= self.width:
+            ix = self.width - 1
+        if iy < 0:
+            iy = 0
+        elif iy >= self.height:
+            iy = self.height - 1
         return ix, iy
 
     def grid_to_world(self, ix: int, iy: int) -> tuple[float, float]:
@@ -186,25 +193,27 @@ class OccupancyGridMap:
         grid_map = np.flipud(self.inflated_grid)
         raw_map = np.flipud(self.grid)
         
-        rgba = np.zeros((self.height, self.width, 4), dtype=np.uint8)
-        
+        # Pré-compoe as transparências sobre a cor de fundo: o mapa é sempre
+        # desenhado logo após ``screen.fill(background)``, então o resultado é
+        # visualmente idêntico e o blit vira opaco (muito mais barato que
+        # mesclar alfa em ~750 mil pixels a cada quadro).
+        background = self.colors.get("background", (0, 0, 0))
         inflated_color = self.colors.get("occupancy_inflated", [220, 50, 50])
         raw_color = self.colors.get("occupancy_raw", [50, 100, 255])
         free_color = self.colors.get("occupancy_free", [0, 0, 0])
-        
-        # Preenche tudo com a cor de "livre"
-        rgba[:, :, 0:3] = free_color
-        rgba[:, :, 3] = 50 # Transparência leve para as células livres
-        
-        # Sobrescreve as áreas ocupadas
-        rgba[grid_map, 0:3] = inflated_color
-        rgba[grid_map, 3] = 100 # Inflated é mais opaco
-        
-        rgba[raw_map, 0:3] = raw_color
-        rgba[raw_map, 3] = 150 # Raw é ainda mais opaco
-        
-        rgba_bytes = rgba.tobytes()
-        self._inflated_surface = pygame.image.frombuffer(rgba_bytes, (self.width, self.height), "RGBA")
+
+        def blend(color, alpha):
+            a = float(alpha) / 255.0
+            return tuple(int(round(c * a + b * (1.0 - a)))
+                         for c, b in zip(color, background))
+
+        rgb = np.zeros((self.height, self.width, 3), dtype=np.uint8)
+        rgb[:, :] = blend(free_color, 50)
+        rgb[grid_map] = blend(inflated_color, 100)
+        rgb[raw_map] = blend(raw_color, 150)
+
+        self._inflated_surface = pygame.image.frombuffer(
+            rgb.tobytes(), (self.width, self.height), "RGB")
 
     def draw(self, screen: pygame.Surface, camera, draw_inflated: bool = False):
         """
@@ -223,7 +232,18 @@ class OccupancyGridMap:
             self._create_grid_surfaces()
             
         if self._inflated_surface is not None:
-            scaled_surface = pygame.transform.scale(self._inflated_surface, (width_px, height_px))
+            # O zoom (camera.scale) muda raramente: reescalar 400x300 pixels
+            # a cada quadro era um dos maiores custos de desenho.
+            size = (width_px, height_px)
+            cache = getattr(self, "_scaled_cache", None)
+            if (cache is None or cache[0] != size
+                    or cache[1] is not self._inflated_surface):
+                scaled_surface = pygame.transform.scale(
+                    self._inflated_surface, size)
+                self._scaled_cache = (size, self._inflated_surface,
+                                      scaled_surface)
+            else:
+                scaled_surface = cache[2]
             screen.blit(scaled_surface, (sx, sy))
             
             # Draw boundary rectangle using occupancy_inflated color

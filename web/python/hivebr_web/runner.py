@@ -242,6 +242,8 @@ def _figure_payload(fig, num=None):
     svg = _save_figure(fig, "svg")
     return {
         "title": _fig_title(fig, num if num is not None else getattr(fig, "number", 0)),
+        "plot_title": _plot_title(fig),
+        "legends": _fig_legends(fig),
         "png_b64": png,
         "svg_b64": svg,
     }
@@ -281,14 +283,55 @@ def _save_figure(fig, fmt):
         _CAPTURE_LOCK = previous
 
 
+def _plot_title(fig):
+    """Título que o visualizador consegue trocar no lugar: suptitle ou o título
+    do único eixo. Em subplots com títulos independentes não há um título único."""
+    try:
+        sup = getattr(fig, "_suptitle", None)
+        if sup is not None and sup.get_text():
+            return sup.get_text()
+        axes = list(getattr(fig, "axes", []) or [])
+        if len(axes) == 1 and axes[0].get_title():
+            return axes[0].get_title()
+    except Exception:
+        pass
+    return ""
+
+
 def _fig_title(fig, num):
-    sup = getattr(fig, "_suptitle", None)
-    if sup is not None and sup.get_text():
-        return sup.get_text()
-    for ax in fig.axes:
-        if ax.get_title():
-            return ax.get_title()
+    title = _plot_title(fig)
+    if title:
+        return title
+    try:
+        for ax in fig.axes:
+            if ax.get_title():
+                return ax.get_title()
+    except Exception:
+        pass
     return f"Figure {num}"
+
+
+def _fig_legends(fig):
+    """Legendas do matplotlib (eixos e figura) com título e rótulos resolvidos."""
+    out = []
+    seen = set()
+    try:
+        candidates = [ax.get_legend() for ax in fig.axes] + list(getattr(fig, "legends", []) or [])
+    except Exception:
+        return out
+    for leg in candidates:
+        if leg is None or id(leg) in seen:
+            continue
+        seen.add(id(leg))
+        try:
+            labels = [t.get_text() for t in leg.get_texts()]
+            title_artist = leg.get_title()
+            title = title_artist.get_text() if title_artist is not None else ""
+        except Exception:
+            continue
+        if labels or title:
+            out.append({"title": title or "", "labels": labels})
+    return out
 
 
 def _prepare_matplotlib():

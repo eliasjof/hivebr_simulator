@@ -58,10 +58,11 @@ let svgTemplate = null
 let pngImg = null
 let baseImg = null
 let firstFit = false
-// Título já desenhado pelo matplotlib (suptitle em subplots ou título do único
-// eixo). São glifos (paths), não texto editável: ao digitar um título novo,
-// trocamos o grupo por um <text> na mesma posição/tamanho.
+// Título e legenda já desenhados pelo matplotlib (suptitle/título do eixo e
+// grupos legend_*): são glifos (paths), não texto editável. Quando o campo é
+// alterado, trocamos os glifos do grupo por um <text> no mesmo lugar.
 let titleTarget = null
+let legendTargets = []
 let renderSeq = 0
 let renderTimer = null
 let measureCtx = null
@@ -112,11 +113,10 @@ function composeTo(target, img = baseImg) {
   if (!iw || !ih) return false
 
   const f = props.figure
-  const title = String(f.title || '').trim()
-  // Com um título já desenhado no SVG, o campo "Título" substitui esse texto no
-  // lugar (feito em applyTitleToDoc); só compostos à parte quando não há título.
-  const replacesTitle = !!(title && titleTarget)
-  const overlayTitle = !!title && !replacesTitle
+  const title = String(f.title || '').trim().replace(/\s*\n+\s*/g, ' ')
+  // Com um título já desenhado no SVG, o campo "Título" edita esse texto no
+  // próprio SVG (applyTitleToDoc); só é composto à parte quando não há título.
+  const overlayTitle = !!title && !titleTarget
   const caption = String(f.caption || '').trim()
   const xLabel = String(f.xLabel || '').trim()
   const yLabel = String(f.yLabel || '').trim()
@@ -371,30 +371,13 @@ function findTitleTarget(doc) {
   return { id: g.id, y: a.y, size: a.size, center: (box.x0 + box.x1) / 2, width: box.x1 - box.x0 }
 }
 
-// Troca o título em glifos por um <text> com o texto digitado, no mesmo lugar.
-function applyTitleToDoc(doc) {
-  if (!titleTarget) return
-  const title = String(props.figure.title || '').trim().replace(/\s*\n+\s*/g, ' ')
-  if (!title) return
-  const old = doc.getElementById(titleTarget.id)
-  if (!old || !old.parentNode) return
-  const maxW = Math.max(40, titleTarget.width * 0.96)
-  const overlayFont = clamp(Number(props.figure.fontSize) || 16, FONT_MIN, FONT_MAX)
-  let size = (titleTarget.size || 12) * (overlayFont / 16)
-  const measurer = getMeasureCtx()
-  measurer.font = fontSpecAt(size * RASTER_SCALE)
-  const width = measurer.measureText(title).width / RASTER_SCALE
-  if (width > maxW) size = Math.max(4, size * (maxW / width))
-  const el = doc.createElementNS(SVG_NS, 'text')
-  el.setAttribute('x', String(titleTarget.center))
-  el.setAttribute('y', String(titleTarget.y))
-  el.setAttribute('text-anchor', 'middle')
-  el.setAttribute('font-family', fontFamily())
-  el.setAttribute('font-size', String(size))
-  el.setAttribute('fill', style.textColor || '#000000')
-  el.textContent = title
-  // Mantém os <defs> do grupo: outros textos do SVG referenciam esses glifos
-  // por id. Removemos apenas os elementos que desenham o título antigo.
+function normText(v) {
+  return String(v ?? '').replace(/\s*\n+\s*/g, ' ').trim()
+}
+
+// Mantém os <defs> do grupo: outros textos do SVG referenciam esses glifos por
+// id. Remove apenas os elementos que desenham o texto antigo.
+function clearTextGroup(old) {
   for (const child of [...old.children]) {
     if (child.tagName === 'defs') continue
     if (child.tagName === 'g') {
@@ -406,7 +389,136 @@ function applyTitleToDoc(doc) {
       child.remove()
     }
   }
+}
+
+// Troca o texto em glifos do grupo `target` por um <text> no mesmo lugar.
+function replaceTextInDoc(doc, target, text) {
+  const old = doc.getElementById(target.id)
+  if (!old) return
+  const value = normText(text)
+  const overlayFont = clamp(Number(props.figure.fontSize) || 16, FONT_MIN, FONT_MAX)
+  let size = (target.size || 12) * (overlayFont / 16)
+  if (value && target.maxW) {
+    const measurer = getMeasureCtx()
+    measurer.font = fontSpecAt(size * RASTER_SCALE)
+    const width = measurer.measureText(value).width / RASTER_SCALE
+    if (width > target.maxW) size = Math.max(4, size * (target.maxW / width))
+  }
+  clearTextGroup(old)
+  if (!value) return
+  const el = doc.createElementNS(SVG_NS, 'text')
+  el.setAttribute('x', String(target.x))
+  el.setAttribute('y', String(target.y))
+  el.setAttribute('text-anchor', target.anchor || 'start')
+  el.setAttribute('font-family', fontFamily())
+  el.setAttribute('font-size', String(size))
+  el.setAttribute('fill', style.textColor || '#000000')
+  el.textContent = value
   old.appendChild(el)
+}
+
+function applyTitleToDoc(doc) {
+  if (!titleTarget) return
+  const title = normText(props.figure.title)
+  const original = normText(props.figure.titleOriginal)
+  if (title === original) return
+  replaceTextInDoc(doc, {
+    id: titleTarget.id,
+    x: titleTarget.center,
+    y: titleTarget.y,
+    anchor: 'middle',
+    size: titleTarget.size,
+    maxW: Math.max(40, titleTarget.width * 0.96),
+  }, title)
+}
+
+function textComment(group) {
+  for (const node of group.childNodes) {
+    if (node.nodeType === 8) return String(node.nodeValue || '').trim()
+    if (node.nodeType === 1) break
+  }
+  return ''
+}
+
+function legendBox(group) {
+  for (const child of group.children) {
+    if (child.tagName !== 'g' || !/^patch_/.test(child.id || '')) continue
+    const b = pathBox(child.querySelector('path')?.getAttribute('d'))
+    if (b && b.x1 > b.x0 && b.y1 > b.y0) return b
+  }
+  return null
+}
+
+// Casa cada legenda do matplotlib (metadados do Python) com o grupo legend_*
+// do SVG. O casamento é pelo texto original dos comentários; se não bater
+// (mathtext etc.), cai na ordem dos grupos.
+function resolveLegendTargets(doc, metas) {
+  const groups = [...doc.querySelectorAll('g[id^="legend_"]')]
+  if (!groups.length || !metas.length) return []
+  const parsed = groups.map((group) => {
+    const texts = [...group.children].filter((c) => c.tagName === 'g' && /^text_/.test(c.id || ''))
+    return { texts, comments: texts.map(textComment), box: legendBox(group) }
+  })
+  const used = new Set()
+  const out = []
+  metas.forEach((meta) => {
+    const origTitle = normText(meta.originalTitle !== undefined ? meta.originalTitle : meta.title)
+    const origLabels = (Array.isArray(meta.originalLabels) ? meta.originalLabels : (meta.labels || [])).map(normText)
+    const expected = [...(origTitle ? [origTitle] : []), ...origLabels]
+    let pick = parsed.findIndex((p, idx) => !used.has(idx)
+      && p.comments.length === expected.length
+      && p.comments.every((c, k) => c === expected[k]))
+    if (pick < 0) pick = parsed.findIndex((_, idx) => !used.has(idx))
+    if (pick < 0) { out.push(null); return }
+    used.add(pick)
+    const { texts, box } = parsed[pick]
+    const offset = origTitle ? 1 : 0
+    const titleGroup = origTitle ? texts[0] : null
+    const titleAnchor = titleGroup ? textAnchor(titleGroup) : null
+    const title = titleGroup && titleAnchor ? {
+      id: titleGroup.id,
+      x: box ? (box.x0 + box.x1) / 2 : titleAnchor.x,
+      y: titleAnchor.y,
+      anchor: box ? 'middle' : 'start',
+      size: titleAnchor.size,
+      maxW: box ? Math.max(24, box.x1 - box.x0 - 8) : 0,
+    } : null
+    const labels = origLabels.map((_, j) => {
+      const tg = texts[j + offset]
+      const a = tg ? textAnchor(tg) : null
+      if (!tg || !a) return null
+      return {
+        id: tg.id,
+        x: a.x,
+        y: a.y,
+        anchor: 'start',
+        size: a.size,
+        maxW: box ? Math.max(24, box.x1 - a.x - 4) : 0,
+      }
+    })
+    out.push({ title, labels })
+  })
+  return out
+}
+
+function applyLegendsToDoc(doc) {
+  if (!legendTargets.length) return
+  const metas = Array.isArray(props.figure.legends) ? props.figure.legends : []
+  metas.forEach((meta, i) => {
+    const target = legendTargets[i]
+    if (!target || !meta) return
+    const origTitle = normText(meta.originalTitle !== undefined ? meta.originalTitle : meta.title)
+    const title = normText(meta.title)
+    if (target.title && title !== origTitle) replaceTextInDoc(doc, target.title, title)
+    const labels = Array.isArray(meta.labels) ? meta.labels : []
+    const origLabels = Array.isArray(meta.originalLabels) ? meta.originalLabels : labels
+    labels.forEach((label, j) => {
+      const t = target.labels[j]
+      if (!t) return
+      const value = normText(label)
+      if (value !== normText(origLabels[j])) replaceTextInDoc(doc, t, value)
+    })
+  })
 }
 
 function tickPositions(ax, kind) {
@@ -508,6 +620,7 @@ function applyStyleToDoc(doc) {
 
   // 4b) título digitado substitui o suptitle/título original no mesmo lugar
   applyTitleToDoc(doc)
+  applyLegendsToDoc(doc)
 
   // 5) bordas (spines) e marcas dos eixos
   const spineW = Number(style.spineWidth)
@@ -789,6 +902,7 @@ onMounted(() => {
       svgTemplate = doc
       hasSvg.value = true
       titleTarget = findTitleTarget(doc)
+      legendTargets = resolveLegendTargets(doc, props.figure.legends || [])
       palette.value = collectPalette(doc)
       if (!style.gridTouched && hasOriginalGrid(doc)) {
         style.grid.show = true
@@ -804,6 +918,7 @@ watch(
   () => render(),
 )
 watch(style, () => scheduleRender(), { deep: true })
+watch(() => props.figure.legends, scheduleRender, { deep: true })
 </script>
 
 <template>
@@ -837,6 +952,17 @@ watch(style, () => scheduleRender(), { deep: true })
           <span class="label">{{ t('figures.title') }}</span>
           <input v-model="figure.title" class="input" type="text" :placeholder="t('figures.title_ph')" />
         </label>
+        <fieldset v-for="(legend, i) in figure.legends" :key="i" class="fv-legend">
+          <legend>{{ t('figures.legend') }} {{ figure.legends.length > 1 ? i + 1 : '' }}</legend>
+          <label v-if="legend.originalTitle" class="field">
+            <span class="label">{{ t('figures.legend_title') }}</span>
+            <input v-model="legend.title" class="input" type="text" />
+          </label>
+          <label v-for="(_, j) in legend.labels" :key="j" class="field">
+            <span class="label">{{ t('figures.series', { n: j + 1 }) }}</span>
+            <input v-model="legend.labels[j]" class="input" type="text" />
+          </label>
+        </fieldset>
         <label class="field">
           <span class="label">{{ t('figures.caption') }}</span>
           <textarea v-model="figure.caption" class="input" rows="3" :placeholder="t('figures.caption_ph')" />
@@ -988,6 +1114,7 @@ watch(style, () => scheduleRender(), { deep: true })
 </template>
 
 <style scoped>
+.fv-legend { display: grid; gap: 8px; min-width: 0; margin: 0; border: 1px solid var(--border); border-radius: 6px; }
 .fv { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-5); align-items: start; }
 .fv-preview-pane { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .fv-toolbar { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
