@@ -169,9 +169,9 @@ function solved(name) {
         {"theta": "?", "d": "?", "a": "?", "alpha": "?"},
     ]`,
       `    return [
-        {"theta": "q1", "d": BASE_Z, "a": 0.0, "alpha": 0.0},
-        {"theta": "q2", "d": 0.0, "a": L1, "alpha": 0.0},
-        {"theta": 0.0, "d": "d3", "a": L2, "alpha": 0.0},
+        {"theta": "q1", "d": BASE_Z, "a": L1, "alpha": 0.0},
+        {"theta": "q2", "d": 0.0, "a": L2, "alpha": 0.0},
+        {"theta": 0.0, "d": "d3", "a": 0.0, "alpha": 0.0},
     ]`,
       name,
     )

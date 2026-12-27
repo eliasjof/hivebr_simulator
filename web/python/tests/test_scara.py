@@ -153,9 +153,9 @@ _DH_TODO = """    # TODO: preencha as tres linhas. Use "q1", "q2" e "d3" para as
         {"theta": "?", "d": "?", "a": "?", "alpha": "?"},
     ]"""
 _DH_OK = """    return [
-        {"theta": "q1", "d": BASE_Z, "a": 0.0, "alpha": 0.0},
-        {"theta": "q2", "d": 0.0, "a": L1, "alpha": 0.0},
-        {"theta": 0.0, "d": "d3", "a": L2, "alpha": 0.0},
+        {"theta": "q1", "d": BASE_Z, "a": L1, "alpha": 0.0},
+        {"theta": "q2", "d": 0.0, "a": L2, "alpha": 0.0},
+        {"theta": 0.0, "d": "d3", "a": 0.0, "alpha": 0.0},
     ]"""
 
 
@@ -181,6 +181,22 @@ def test_scara_matrices_template_accepts_the_solved_matrix():
         result = e.run(code.replace(_MATRIX_TODO, _MATRIX_OK))
         check(result["ok"], result)
         check("MATRIZ OK" in e.stdout, e.stdout[-300:])
+
+
+def test_scara_dh_matches_urdf_with_bent_elbow():
+    import runpy
+    from hivebr_web import urdf
+
+    model = urdf.load_model(str(URDF_REFERENCE))
+    for folder in (TEMPLATE.parent, TEMPLATE.parent / "en"):
+        for filename in ("scara_matrizes.py", "scara_esteira.py"):
+            lesson = runpy.run_path(str(folder / filename))
+            fk = lesson["cinematica_direta"]
+            exec("def matriz_transformacao(theta, d, a, alpha):\n" + _MATRIX_OK, fk.__globals__)
+            for pose in [(0, math.pi / 2, -0.4), (0.7, -1.1, -0.1)]:
+                expected = urdf.tip(model, dict(zip(("q1", "q2", "d3"), pose)))
+                actual = fk(*pose)
+                check(math.dist(actual, expected) < 1e-6, f"{filename}: {actual} != {expected}")
 
 
 def _write_urdf(e, source):

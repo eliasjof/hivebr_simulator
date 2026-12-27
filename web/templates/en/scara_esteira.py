@@ -66,9 +66,9 @@ def matriz_transformacao(theta, d, a, alpha):
 def cinematica_direta(q1, q2, d3):
     """Returns the tip (x, y, z) for the joints (q1, q2, d3)."""
     # TODO: use tabela_dh() and matriz_transformacao().
-    t1 = matriz_transformacao(q1, BASE_Z, 0.0, 0.0)
-    t2 = matriz_transformacao(q2, 0.0, L1, 0.0)
-    t3 = matriz_transformacao(0.0, d3, L2, 0.0)
+    t1 = matriz_transformacao(q1, BASE_Z, L1, 0.0)
+    t2 = matriz_transformacao(q2, 0.0, L2, 0.0)
+    t3 = matriz_transformacao(0.0, d3, 0.0, 0.0)
     t = multiplicar(multiplicar(t1, t2), t3)
     return t[0][3], t[1][3], t[2][3]
 

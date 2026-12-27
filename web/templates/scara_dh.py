@@ -40,9 +40,9 @@ def numero(valor):
 def conferir(tabela):
     """Devolve True quando a tabela e a do SCARA."""
     esperado = [
-        {"theta": "q1", "d": round(BASE_Z, 6), "a": 0.0, "alpha": 0.0},
-        {"theta": "q2", "d": 0.0, "a": round(L1, 6), "alpha": 0.0},
-        {"theta": 0.0, "d": "d3", "a": round(L2, 6), "alpha": 0.0},
+        {"theta": "q1", "d": round(BASE_Z, 6), "a": round(L1, 6), "alpha": 0.0},
+        {"theta": "q2", "d": 0.0, "a": round(L2, 6), "alpha": 0.0},
+        {"theta": 0.0, "d": "d3", "a": 0.0, "alpha": 0.0},
     ]
     if len(tabela) != len(esperado):
         return False
