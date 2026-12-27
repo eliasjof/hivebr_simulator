@@ -130,17 +130,102 @@ const ENTRIES = [
     en: { filename: 'holonomic_potential_field.py', title: 'Holonomic robot (potential field)', description: 'Holonomic robot with potential field controller and attractive/repulsive force visualization.', tags: ['holonomic', 'potential field', 'visualization'], robots: '1 holonomic B-bot' },
   },
   {
-    id: 'python_tipos', file: 'python_tipos.py', group: 'tutorial', category: 'python', level: 1, order: 10,
+    id: 'python_painel', file: 'python_painel.py', group: 'tutorial', category: 'python', level: 1, order: 1,
+    pt: { title: "Primeiro painel", description: "Defina nome como Lua e carga como o inteiro 85. Monte a mensagem com essas variáveis e imprima Lua | 85%.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_painel.py', title: "First dashboard", description: "Set nome to Lua and carga to integer 85. Build and print Lua | 85% using both variables.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_alerta', file: 'python_alerta.py', group: 'tutorial', category: 'python', level: 1, order: 3,
+    pt: { title: "Alerta de bateria", description: "Devolva PARAR até 10% inclusive, VOLTAR até 25% inclusive e SEGUIR acima disso.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_alerta.py', title: "Battery alert", description: "Return PARAR up to 10% inclusive, VOLTAR up to 25% inclusive and SEGUIR above that.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_parada', file: 'python_parada.py', group: 'tutorial', category: 'python', level: 1, order: 4,
+    pt: { title: "Freio por proximidade", description: "Conte as leituras até encontrar distância menor ou igual a 0,4 m. Inclua a leitura de parada e ignore as seguintes.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_parada.py', title: "Proximity brake", description: "Count readings up to and including the first distance at or below 0.4 m. Ignore later readings.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_funcoes', file: 'python_funcoes.py', group: 'tutorial', category: 'python', level: 1, order: 5,
+    pt: { title: "Da pista ao encoder", description: "Retorne a distância entre dois pontos (x,y) e converta graus em radianos, inclusive ângulos negativos.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_funcoes.py', title: "From track to encoder", description: "Return the distance between two (x,y) points and convert degrees to radians, including negative angles.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_depurar', file: 'python_depurar.py', group: 'tutorial', category: 'python', level: 1, order: 9,
+    pt: { title: "Oficina de depuração", description: "Corrija a divisão invertida e retorne None para intervalos nulos ou negativos. Distância em m, tempo em s.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_depurar.py', title: "Debugging workshop", description: "Fix the reversed division and return None for zero or negative intervals. Use metres and seconds.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_vetor', file: 'python_vetor.py', group: 'tutorial', category: 'python', level: 1, order: 10,
+    pt: { title: "Posição em coluna", description: "Converta as coordenadas em coluna NumPy de dimensão (3, 1). Devolva também a versão unidimensional.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_vetor.py', title: "Column position", description: "Convert coordinates to a NumPy column of shape (3, 1). Return its flat version too.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_referencial', file: 'python_referencial.py', group: 'tutorial', category: 'python', level: 1, order: 11,
+    pt: { title: "Monte o referencial", description: "Monte uma matriz homogênea 3×3 sem rotação com deslocamento (x,y).", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_referencial.py', title: "Build a frame", description: "Build a 3×3 homogeneous matrix with translation (x,y) and no rotation.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_deslocamento', file: 'python_deslocamento.py', group: 'tutorial', category: 'python', level: 1, order: 12,
+    pt: { title: "Quanto falta?", description: "Retorne o vetor do robô ao alvo e sua norma euclidiana. Aceite listas 2D e 3D.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_deslocamento.py', title: "How far?", description: "Return the vector from robot to target and its Euclidean norm. Accept 2D and 3D lists.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_rotacao', file: 'python_rotacao.py', group: 'tutorial', category: 'python', level: 1, order: 14,
+    pt: { title: "Rotação ou espelho?", description: "Decida se uma matriz quadrada 2D ou 3D é uma rotação própria. Rejeite reflexões e escalas.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_rotacao.py', title: "Rotation or reflection?", description: "Decide whether a 2D or 3D square matrix is a proper rotation. Reject reflections and scaling.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_helice', file: 'python_helice.py', group: 'tutorial', category: 'python', level: 1, order: 17,
+    pt: { title: "Subida helicoidal", description: "Trace em 3D x=2 cos(t), y=2 sin(t), z=t/π para duas voltas. Identifique os eixos em metros.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_helice.py', title: "Helical ascent", description: "Plot x=2 cos(t), y=2 sin(t), z=t/π in 3D for two turns. Label axes in metres.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_comparar', file: 'python_comparar.py', group: 'tutorial', category: 'python', level: 1, order: 18,
+    pt: { title: "Duas trajetórias", description: "Calcule o erro em metros de cada par de pontos. Desenhe no mesmo eixo a referência e depois a medição com legendas distintas.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_comparar.py', title: "Two paths", description: "Compute each pair’s error in metres. Plot reference then measurement on the same axes with distinct labels.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_objetos', file: 'python_objetos.py', group: 'tutorial', category: 'python', level: 1, order: 19,
+    pt: { title: "Dois carrinhos", description: "Crie dois objetos Carrinho distintos, a e b. Mova a por 4 m e b por −2 m com o método mover.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_objetos.py', title: "Two carts", description: "Create two distinct Carrinho objects a and b. Use mover to move a by 4 m and b by −2 m.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_escopo', file: 'python_escopo.py', group: 'tutorial', category: 'python', level: 1, order: 20,
+    pt: { title: "Quem guarda o limite?", description: "Mantenha o global limite em 8. Defina o padrão da classe como 5, ajuste apenas a para 3 e retorne o dobro do limite de cada motor em teste.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_escopo.py', title: "Who owns the limit?", description: "Keep global limite at 8. Set class default to 5, override only a to 3 and return twice each motor limit in teste.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_braco', file: 'python_braco.py', group: 'tutorial', category: 'python', level: 1, order: 22,
+    pt: { title: "Braço de duas juntas", description: "Crie duas juntas independentes por braço, j1 e j2. Aplique incrementos em graus e retorne os dois ângulos acumulados.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_braco.py', title: "Two-joint arm", description: "Create independent joints j1 and j2 for each arm. Apply increments in degrees and return both accumulated angles.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_refatorar', file: 'python_refatorar.py', group: 'tutorial', category: 'python', level: 1, order: 24,
+    pt: { title: "Uma fórmula, várias rodas", description: "Substitua os cálculos repetidos por percurso(raio_m, voltas). Use a função para as duas rodas e aceite voltas negativas.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_refatorar.py', title: "One formula, many wheels", description: "Replace repeated calculations with percurso(raio_m, voltas). Call it for both wheels and allow negative turns.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_testes', file: 'python_testes.py', group: 'tutorial', category: 'python', level: 1, order: 25,
+    pt: { title: "Bancada de testes DH", description: "Use assert para rejeitar T com dimensão diferente de 4×4, última linha inválida ou bloco de rotação impróprio.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_testes.py', title: "DH test bench", description: "Use assert to reject T with wrong 4×4 shape, invalid last row or improper rotation.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_inspecao', file: 'python_inspecao.py', group: 'tutorial', category: 'python', level: 1, order: 26,
+    pt: { title: "Missão de inspeção", description: "Parta de (0,0), visite (3,0), (3,2) e (0,2). Execute 98% de cada deslocamento restante. Desconte 2 pontos de carga por metro real, sinalize temperaturas ≥ 50 °C e calcule o erro final.", tags: ['Python', 'atividade'], robots: 'Modelo em Python' },
+    en: { filename: 'python_inspecao.py', title: "Inspection mission", description: "Start at (0,0), visit (3,0), (3,2) and (0,2). Execute 98% of each remaining displacement. Subtract 2 charge points per actual metre, flag temperatures ≥ 50 °C and compute final error.", tags: ['Python', 'activity'], robots: 'Python model' },
+  },
+  {
+    id: 'python_tipos', file: 'python_tipos.py', group: 'tutorial', category: 'python', level: 1, order: 2,
     pt: { title: 'Tipos e operações em Python', description: 'Atividade: complete três funções (distância total, velocidade média e conversão para km/h) e veja os testes imprimirem TUDO CERTO.', tags: ['Python', 'funções', 'atividade'], robots: 'Nenhum robô — só Python' },
     en: { filename: 'python_types.py', title: 'Python types and operations', description: 'Activity: complete three functions (total distance, average speed and km/h conversion) and watch the tests print TUDO CERTO.', tags: ['Python', 'functions', 'activity'], robots: 'No robot — Python only' },
   },
   {
-    id: 'python_numpy', file: 'python_numpy.py', group: 'tutorial', category: 'python', level: 1, order: 20,
+    id: 'python_numpy', file: 'python_numpy.py', group: 'tutorial', category: 'python', level: 1, order: 13,
     pt: { title: 'NumPy e matrizes de rotação', description: 'Atividade: monte a matriz de rotação 2D, aplique-a a um vetor e plote antes/depois.', tags: ['NumPy', 'matriz', 'rotação', 'atividade'], robots: 'Nenhum robô — só Python' },
     en: { filename: 'python_numpy.py', title: 'NumPy and rotation matrices', description: 'Activity: build the 2D rotation matrix, apply it to a vector and plot before/after.', tags: ['NumPy', 'matrix', 'rotation', 'activity'], robots: 'No robot — Python only' },
   },
   {
-    id: 'python_plot', file: 'python_plot.py', group: 'tutorial', category: 'python', level: 1, order: 30,
+    id: 'python_plot', file: 'python_plot.py', group: 'tutorial', category: 'python', level: 1, order: 16,
     pt: { title: 'Plotando uma trajetória', description: 'Atividade: implemente uma lemniscata, plote com rótulos e salve trajetoria.png.', tags: ['matplotlib', 'gráfico', 'trajetória', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava trajetoria.png na pasta de trabalho a cada execução.' },
     en: { filename: 'python_plot.py', title: 'Plotting a trajectory', description: 'Activity: implement a lemniscate, plot it with labels and save trajetoria.png.', tags: ['matplotlib', 'plot', 'trajectory', 'activity'], robots: 'No robot — Python only', notes: 'Writes trajetoria.png to the working folder on every run.' },
   },
@@ -220,24 +305,34 @@ const ENTRIES = [
     en: { filename: 'warehouse_patrol.py', title: 'Warehouse patrol', description: 'Activity: a B-bot visits warehouse stations in order while avoiding shelves. Complete the go-to-goal agent.', tags: ['warehouse', 'patrol', 'HiveBrAgent', 'activity'], robots: '1 differential B-bot' },
   },
   {
-    id: 'python_telemetria', file: 'python_telemetria.py', group: 'tutorial', category: 'python', level: 1, order: 40,
+    id: 'python_telemetria', file: 'python_telemetria.py', group: 'tutorial', category: 'python', level: 1, order: 15,
     pt: { title: 'Telemetria de bateria', description: 'Atividade: calcule a autonomia e o instante de alerta de um robô de entrega e plote a descarga da bateria.', tags: ['Python', 'bateria', 'matplotlib', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava autonomia.png na pasta de trabalho.' },
     en: { filename: 'battery_telemetry.py', title: 'Battery telemetry', description: 'Activity: compute the range and alert time of a delivery robot and plot the battery discharge.', tags: ['Python', 'battery', 'matplotlib', 'activity'], robots: 'No robot — Python only', notes: 'Writes autonomia.png to the working folder.' },
   },
   {
-    id: 'python_supervisor', file: 'python_supervisor.py', group: 'tutorial', category: 'python', level: 1, order: 50,
+    id: 'python_supervisor', file: 'python_supervisor.py', group: 'tutorial', category: 'python', level: 1, order: 7,
     pt: { title: 'Supervisor de frota', description: 'Atividade: analise leituras de telemetria com listas e dicionários (média, pico de corrente e alertas).', tags: ['Python', 'listas', 'dicionários', 'atividade'], robots: 'Nenhum robô — só Python' },
     en: { filename: 'fleet_supervisor.py', title: 'Fleet supervisor', description: 'Activity: analyse telemetry readings with lists and dictionaries (mean, current peak and alerts).', tags: ['Python', 'lists', 'dictionaries', 'activity'], robots: 'No robot — Python only' },
   },
   {
-    id: 'python_lidar_listas', file: 'python_lidar_listas.py', group: 'tutorial', category: 'python', level: 1, order: 60,
+    id: 'python_lidar_listas', file: 'python_lidar_listas.py', group: 'tutorial', category: 'python', level: 1, order: 6,
     pt: { title: 'Limpando leituras do LiDAR', description: 'Atividade: filtre leituras inválidas do LiDAR e resuma as distâncias boas com listas.', tags: ['Python', 'LiDAR', 'listas', 'atividade'], robots: 'Nenhum robô — só Python' },
     en: { filename: 'lidar_lists.py', title: 'Cleaning LiDAR readings', description: 'Activity: filter invalid LiDAR readings and summarise the good distances with lists.', tags: ['Python', 'LiDAR', 'lists', 'activity'], robots: 'No robot — Python only' },
   },
   {
-    id: 'python_diario', file: 'python_diario.py', group: 'tutorial', category: 'python', level: 1, order: 70,
+    id: 'python_diario', file: 'python_diario.py', group: 'tutorial', category: 'python', level: 1, order: 8,
     pt: { title: 'Diário de bordo em CSV', description: 'Atividade: grave a telemetria do robô em diario.csv com cabeçalho e duas casas decimais.', tags: ['Python', 'CSV', 'arquivo', 'atividade'], robots: 'Nenhum robô — só Python', notes: 'Grava diario.csv na pasta de trabalho.' },
     en: { filename: 'logbook_csv.py', title: 'CSV logbook', description: 'Activity: write the robot telemetry to diario.csv with a header and two decimal places.', tags: ['Python', 'CSV', 'file', 'activity'], robots: 'No robot — Python only', notes: 'Writes diario.csv to the working folder.' },
+  },
+  {
+    id: 'python_historicos', file: 'python_historicos.py', group: 'tutorial', category: 'python', level: 1, order: 21,
+    pt: { title: 'Dois robôs, dois históricos', description: 'Inicialize cada robô em zero com histórico vazio. Registre a posição após cada movimento e defina o limite comum de 3 m por comando.', tags: ['Python', 'OOP'], robots: 'Nenhum robô — só Python' },
+    en: { filename: 'python_historicos.py', title: 'Two robots, two histories', description: 'Start each robot at zero with an empty history. Record its position after each move and set a shared limit of 3 m per command.', tags: ['Python', 'OOP'], robots: 'No robot — Python only' },
+  },
+  {
+    id: 'python_heranca', file: 'python_heranca.py', group: 'tutorial', category: 'python', level: 1, order: 23,
+    pt: { title: 'Inspeção por herança', description: 'Herde de Robo. Inicialize a lista leituras, registre pares (posição, temperatura) e acrescente o total ao estado, como em Lua em 2 m | n=0.', tags: ['Python', 'OOP'], robots: 'Nenhum robô — só Python' },
+    en: { filename: 'python_heranca.py', title: 'Inspection through inheritance', description: 'Inherit from Robo. Initialize leituras, log (position, temperature) pairs and extend the status as in Lua em 2 m | n=0.', tags: ['Python', 'OOP'], robots: 'No robot — Python only' },
   },
   {
     id: 'python_pid_classe', file: 'python_pid_classe.py', group: 'tutorial', category: 'python', level: 1, order: 80,

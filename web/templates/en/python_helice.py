@@ -1,0 +1,16 @@
+"""A.17 · Helical ascent
+
+Plot x=2 cos(t), y=2 sin(t), z=t/π in 3D for two turns. Label axes in metres."""
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+t = np.linspace(0, 4 * np.pi, 121)
+ax = plt.figure().add_subplot(projection="3d")
+raise NotImplementedError  # TODO
+assert ax.lines and ax.get_xlabel() and ax.get_ylabel() and ax.get_zlabel()
+x, y, z = ax.lines[0].get_data_3d()
+assert np.allclose(x, 2*np.cos(t)) and np.allclose(y, 2*np.sin(t))
+assert np.allclose(z, t/np.pi)
+plt.show()
+print("TUDO CERTO")
