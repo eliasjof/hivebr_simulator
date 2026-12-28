@@ -1,4 +1,4 @@
-"""A.4 · Proximity brake
+"""A.6 · Proximity brake
 
 Count readings up to and including the first distance at or below 0.4 m. Ignore later readings."""
 

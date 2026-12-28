@@ -1,4 +1,4 @@
-"""A.17 · Subida helicoidal
+"""A.19 · Subida helicoidal
 
 Trace em 3D x=2 cos(t), y=2 sin(t), z=t/π para duas voltas. Identifique os eixos em metros."""
 

@@ -1,4 +1,4 @@
-"""A.26 · Inspection mission
+"""A.28 · Inspection mission
 
 Start at (0,0), visit (3,0), (3,2) and (0,2). Execute 98% of each remaining displacement. Subtract 2 charge points per actual metre, flag temperatures ≥ 50 °C and compute final error."""
 

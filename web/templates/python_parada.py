@@ -1,4 +1,4 @@
-"""A.4 · Freio por proximidade
+"""A.6 · Freio por proximidade
 
 Conte as leituras até encontrar distância menor ou igual a 0,4 m. Inclua a leitura de parada e ignore as seguintes."""
 

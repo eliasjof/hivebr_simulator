@@ -1,4 +1,4 @@
-"""A.25 · DH test bench
+"""A.27 · DH test bench
 
 Use assert to reject T with wrong 4×4 shape, invalid last row or improper rotation."""
 

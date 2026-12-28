@@ -1,4 +1,4 @@
-"""A.17 · Helical ascent
+"""A.19 · Helical ascent
 
 Plot x=2 cos(t), y=2 sin(t), z=t/π in 3D for two turns. Label axes in metres."""
 

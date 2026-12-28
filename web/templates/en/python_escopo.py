@@ -1,4 +1,4 @@
-"""A.20 · Who owns the limit?
+"""A.22 · Who owns the limit?
 
 Keep global limite at 8. Set class default to 5, override only a to 3 and return twice each motor limit in teste."""
 

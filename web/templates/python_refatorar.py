@@ -1,4 +1,4 @@
-"""A.24 · Uma fórmula, várias rodas
+"""A.26 · Uma fórmula, várias rodas
 
 Substitua os cálculos repetidos por percurso(raio_m, voltas). Use a função para as duas rodas e aceite voltas negativas."""
 

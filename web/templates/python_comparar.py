@@ -1,4 +1,4 @@
-"""A.18 · Duas trajetórias
+"""A.20 · Duas trajetórias
 
 Calcule o erro em metros de cada par de pontos. Desenhe no mesmo eixo a referência e depois a medição com legendas distintas."""
 

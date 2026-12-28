@@ -1,4 +1,4 @@
-"""A.12 · Quanto falta?
+"""A.14 · Quanto falta?
 
 Retorne o vetor do robô ao alvo e sua norma euclidiana. Aceite listas 2D e 3D."""
 

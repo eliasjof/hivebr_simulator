@@ -1,4 +1,4 @@
-"""A.24 · One formula, many wheels
+"""A.26 · One formula, many wheels
 
 Replace repeated calculations with percurso(raio_m, voltas). Call it for both wheels and allow negative turns."""
 

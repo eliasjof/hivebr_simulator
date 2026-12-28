@@ -1,4 +1,4 @@
-"""A.26 · Missão de inspeção
+"""A.28 · Missão de inspeção
 
 Parta de (0,0), visite (3,0), (3,2) e (0,2). Execute 98% de cada deslocamento restante. Desconte 2 pontos de carga por metro real, sinalize temperaturas ≥ 50 °C e calcule o erro final."""
 

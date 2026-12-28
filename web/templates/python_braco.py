@@ -1,4 +1,4 @@
-"""A.22 · Braço de duas juntas
+"""A.24 · Braço de duas juntas
 
 Crie duas juntas independentes por braço, j1 e j2. Aplique incrementos em graus e retorne os dois ângulos acumulados."""
 

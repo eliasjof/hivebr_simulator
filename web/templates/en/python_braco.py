@@ -1,4 +1,4 @@
-"""A.22 · Two-joint arm
+"""A.24 · Two-joint arm
 
 Create independent joints j1 and j2 for each arm. Apply increments in degrees and return both accumulated angles."""
 

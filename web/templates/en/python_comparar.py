@@ -1,4 +1,4 @@
-"""A.18 · Two paths
+"""A.20 · Two paths
 
 Compute each pair’s error in metres. Plot reference then measurement on the same axes with distinct labels."""
 

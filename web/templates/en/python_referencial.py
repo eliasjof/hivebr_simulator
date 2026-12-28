@@ -1,4 +1,4 @@
-"""A.11 · Build a frame
+"""A.13 · Build a frame
 
 Build a 3×3 homogeneous matrix with translation (x,y) and no rotation."""
 

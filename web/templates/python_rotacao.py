@@ -1,4 +1,4 @@
-"""A.14 · Rotação ou espelho?
+"""A.16 · Rotação ou espelho?
 
 Decida se uma matriz quadrada 2D ou 3D é uma rotação própria. Rejeite reflexões e escalas."""
 

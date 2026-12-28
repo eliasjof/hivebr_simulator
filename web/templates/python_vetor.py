@@ -1,4 +1,4 @@
-"""A.10 · Posição em coluna
+"""A.12 · Posição em coluna
 
 Converta as coordenadas em coluna NumPy de dimensão (3, 1). Devolva também a versão unidimensional."""
 

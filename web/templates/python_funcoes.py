@@ -1,4 +1,4 @@
-"""A.5 · Da pista ao encoder
+"""A.7 · Da pista ao encoder
 
 Retorne a distância entre dois pontos (x,y) e converta graus em radianos, inclusive ângulos negativos."""
 

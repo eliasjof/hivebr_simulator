@@ -1,4 +1,4 @@
-"""A.3 · Alerta de bateria
+"""A.5 · Alerta de bateria
 
 Devolva PARAR até 10% inclusive, VOLTAR até 25% inclusive e SEGUIR acima disso."""
 

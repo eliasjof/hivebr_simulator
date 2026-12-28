@@ -1,4 +1,4 @@
-"""A.1 · First dashboard
+"""A.3 · First dashboard
 
 Set nome to Lua and carga to integer 85. Build and print Lua | 85% using both variables."""
 

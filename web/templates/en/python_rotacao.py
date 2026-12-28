@@ -1,4 +1,4 @@
-"""A.14 · Rotation or reflection?
+"""A.16 · Rotation or reflection?
 
 Decide whether a 2D or 3D square matrix is a proper rotation. Reject reflections and scaling."""
 

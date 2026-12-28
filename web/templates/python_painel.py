@@ -1,4 +1,4 @@
-"""A.1 · Primeiro painel
+"""A.3 · Primeiro painel
 
 Defina nome como Lua e carga como o inteiro 85. Monte a mensagem com essas variáveis e imprima Lua | 85%."""
 

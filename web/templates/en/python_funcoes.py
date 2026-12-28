@@ -1,4 +1,4 @@
-"""A.5 · From track to encoder
+"""A.7 · From track to encoder
 
 Return the distance between two (x,y) points and convert degrees to radians, including negative angles."""
 

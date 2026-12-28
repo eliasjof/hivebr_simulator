@@ -1,4 +1,4 @@
-"""A.12 · How far?
+"""A.14 · How far?
 
 Return the vector from robot to target and its Euclidean norm. Accept 2D and 3D lists."""
 

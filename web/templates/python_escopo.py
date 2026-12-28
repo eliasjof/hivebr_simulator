@@ -1,4 +1,4 @@
-"""A.20 · Quem guarda o limite?
+"""A.22 · Quem guarda o limite?
 
 Mantenha o global limite em 8. Defina o padrão da classe como 5, ajuste apenas a para 3 e retorne o dobro do limite de cada motor em teste."""
 

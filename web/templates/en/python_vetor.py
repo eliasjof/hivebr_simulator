@@ -1,4 +1,4 @@
-"""A.10 · Column position
+"""A.12 · Column position
 
 Convert coordinates to a NumPy column of shape (3, 1). Return its flat version too."""
 

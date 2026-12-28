@@ -1,4 +1,4 @@
-"""A.3 · Battery alert
+"""A.5 · Battery alert
 
 Return PARAR up to 10% inclusive, VOLTAR up to 25% inclusive and SEGUIR above that."""
 

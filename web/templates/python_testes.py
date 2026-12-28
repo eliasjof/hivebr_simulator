@@ -1,4 +1,4 @@
-"""A.25 · Bancada de testes DH
+"""A.27 · Bancada de testes DH
 
 Use assert para rejeitar T com dimensão diferente de 4×4, última linha inválida ou bloco de rotação impróprio."""
 
